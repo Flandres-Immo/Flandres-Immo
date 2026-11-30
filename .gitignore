@@ -10,6 +10,7 @@ __pycache__/
 *.zip
 *.csv
 *.duckdb
+Database/comparaisonBD.md
 
 # Folders
 .venv/

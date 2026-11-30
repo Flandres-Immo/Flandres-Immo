@@ -136,12 +136,22 @@ def nettoyage_indicateurs(filename:str) -> None:
     # On conserve certaines colonnes :
     df = df[COLUMNS_INDICATEURS_TO_KEEP]
 
+    # ON change le nom de certaines colonnes
+    df = df.rename(columns = {'lwr.IPm2' : 'lwr_IPm2',	'upr.IPm2' : 'upr_IPm2'})
+
+    # Suppression des lignes n'ayant pas de numéros INSEE
+    df = df[df['INSEE_C'].notna()]
+    print(f"Shape Après suppression des lignes sans code INSEE : {df.shape}")
+
+    # On complète les valeurs vides par 0
+    df['id_zone'] = df['id_zone'].fillna(0)
+
     # Conversion de types en entier
     colonnes = ['id_zone', 'INSEE_C', 'EPCI', 'DEP', 'REG',	'nbobs_com', 'nbobs_mail']
     df[colonnes] = df[colonnes].apply(pd.to_numeric, errors='coerce').astype('Int64')
 
     # Conversion de types en décimal avec 2 chiffres après la virgule
-    colonnes = ['loypredm2', 'lwr.IPm2', 'upr.IPm2', 'R2_adj']
+    colonnes = ['loypredm2', 'lwr_IPm2', 'upr_IPm2', 'R2_adj']
     df[colonnes] = df[colonnes].apply(
         lambda x: pd.to_numeric(
             x.str.replace(',', '.', regex=False),
