@@ -20,7 +20,7 @@ Flandres-Immo/
 │   │   ⋮
 │
 ├── Database/
-│   ├── scriptCreationDB.py
+│   ├── script_creationDB.py
 |   └── dashboard.duckdb
 |
 ├── Docs/
@@ -28,7 +28,7 @@ Flandres-Immo/
 │   └── note-methodologique.pdf
 │
 ├── Nettoyage/
-│   ├── script.py
+│   ├── script_nettoyage.py
 │   └── agregation.py
 │
 ├── Analyse/
