@@ -9,6 +9,7 @@ __pycache__/
 # Files
 *.zip
 *.csv
+*.xlsx
 *.duckdb
 *.ipynb
 Database/comparaisonBD.md

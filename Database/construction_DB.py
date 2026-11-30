@@ -6,10 +6,10 @@ import duckdb
 from pathlib import Path
 
 # Folders with data
-PATH_SOURCE = "../Data/Silver/"
+PATH_SOURCE = "Data/Silver/"
 
 # Database folders
-PATH_FOLDER_DB = "../Database/"
+PATH_FOLDER_DB = "Database/"
 DUCK_DB_FILE = "dashboard.duckdb"
 
 # Lecture du fichier SQL
@@ -28,14 +28,12 @@ def creation_DB(connector) -> None:
     print("Tables créées avec succès !")
 
 
-def insert_into_table_loyers(con, nom_table, chemin_csv) -> None:
+def insert_into_table_loyers(connector, nom_table, chemin_csv) -> None:
     '''
 
     '''
 
-    print(f"Remplissage de la table : {nom_table}")
-
-    con.execute(f"""
+    connector.execute(f"""
         INSERT INTO {nom_table}
         SELECT
             CAST(id_zone AS INTEGER),
@@ -51,14 +49,11 @@ def insert_into_table_loyers(con, nom_table, chemin_csv) -> None:
             nbobs_com,
             CAST(nbobs_mail AS INTEGER),
             CAST(R2_adj AS DECIMAL(12,2))
-        FROM read_csv_auto({chemin_csv})
+        FROM read_csv_auto('{chemin_csv}');
         """)
 
-    print(f"Table {nom_table} remplie avec succès.")
-    print(con.execute(f"""SELECT COUNT(*) FROM {nom_table};""").df())
 
-
-def insert_into_table_revenus(con, chemin_csv) -> None:
+def insert_into_table_revenus(connector, chemin_csv) -> None:
     '''
         Add date from csv_file into table 'revenus'
 
@@ -69,7 +64,7 @@ def insert_into_table_revenus(con, chemin_csv) -> None:
     pass
 
 
-def insert_into_table_communes(con, chemin_csv) -> None:
+def insert_into_table_communes(connector, chemin_csv) -> None:
     '''
         Add date from csv_file into table 'communes'
 
@@ -145,7 +140,7 @@ if __name__ == '__main__':
             counter = total
 
         elif filename[:11].lower() == 'indicateurs':
-            tablename = '_'.join(filename[11:].strip())
+            tablename = '_'.join(filename[:-4].strip().split())
             insert_into_table_loyers(connector, tablename, PATH_SOURCE + filename)
         
         elif filename[:7].lower() == 'revenus':
@@ -156,7 +151,12 @@ if __name__ == '__main__':
             print(filename)
             pass
 
-    print(f'Nombre total de ventes : {connector.execute("""SELECT COUNT(*) FROM ventes;""").df().values.item(0)}')
+    tables = connector.execute("SHOW TABLES").df()['name'].tolist()
+    for table in tables:
+        count = connector.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
+        print(f'Nombre de lignes dans la table "{table}" : {count}')
+
+    # print(f'Nombre total de ventes : {connector.execute("""SELECT COUNT(*) FROM ventes;""").df().values.item(0)}')
 
     # Fermeture du connecteur
     connector.close()
