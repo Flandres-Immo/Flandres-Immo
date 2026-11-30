@@ -10,16 +10,16 @@ __pycache__/
 *.zip
 *.csv
 *.duckdb
+*.ipynb
 Database/comparaisonBD.md
 
 # Folders
-.venv/
 Data perso/
 Docs/
 Zip/
 Images perso/
 Notebooks/
-Database/
+.venv/
 
 # Distribution / packaging
 .Python
@@ -236,3 +236,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# folder 
+Data/
+code_netoyage_csv.py 
+.venv/
+/drive-download-20261124T124355Z-1-001/
+explication.txt
