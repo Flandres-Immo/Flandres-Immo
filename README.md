@@ -1,46 +1,42 @@
 # Flandres-Immo
 Projet Immobilier Hauts-de-France - Dashboard des ventes de maisons et appartements
-# essai
 
-## Cleaning DVF CSV files
+## Introduction
 
-Run the reusable cleaning workflow with an explicit input and output path:
+Ce projet a pour objectif ...
 
-```powershell
-python clean_dvf.py "raw_data/dvf Bouche du Rhone.csv" "bouched_rohne/bdr_clean_script.csv"
+## Architecture du projet
+
 ```
-
-The script removes exact duplicates from the full source rows before dropping
-columns, then removes duplicate rows in the projected output as requested. It
-reports both counts, filters the configured property types, validates the
-Maison/Appartement type codes, preserves postal codes as text, and leaves
-numeric missing values unchanged. It will not overwrite an existing output
-unless `--overwrite` is supplied.
 Flandres-Immo/
 │
 ├── Data/
-│   ├── Bronze
+│   ├── Bronze/
 │   │   ├── dvf Alpes Maritimes.csv 
 │   │   ⋮
 │   │ 
-│   ├── Silver
+│   ├── Silver/
 │   │   ├── dvf Alpes Maritimes.csv 
 │   │   ⋮
 │
+├── Database/
+│   ├── scriptCreationDB.py
+|   └── dashboard.duckdb
+|
 ├── Docs/
 │   ├── guide-dutilisation-des-donnees.pdf
-│   ├── note-methodologique.pdf
+│   └── note-methodologique.pdf
 │
 ├── Nettoyage/
 │   ├── script.py
-│   ├── agregation.py
+│   └── agregation.py
 │
 ├── Analyse/
 │   ├── volumetrie.py
-│   ├── statistiques.py
+│   └── statistiques.py
 │
 ├── Images/
-│   ├── Dashboard.png
+│   └── Dashboard.png
 │
 ├── Pages/
 │   ├── 1_page.py
@@ -69,4 +65,12 @@ Flandres-Immo/
 Toutes les données sont ici :
 [Google Drive](https://drive.google.com/drive/folders/1v3lk3WeW6DYH5Ws5RH9IZJtzijcrBrjb?usp=drive_link)
 
+## Etapes à suivre
 
+- Faire un "git clone" du repository
+- Mettre les fichiers brutes CSV dans le dossier Data/Bronze
+- lancer le script : Nettoyage/scriptNettoyage.py
+  (cela va remplir le dossier Data/silver avec les données  nettoyées)
+- lancer le script : Database/scriptCreationDB.py
+  (cela va créer la base de donnée et le fichier dashboard.duckdb)
+- ...

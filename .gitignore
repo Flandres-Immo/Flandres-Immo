@@ -13,6 +13,9 @@ __pycache__/
 *.duckdb
 *.ipynb
 
+*.duckdb
+*.ipynb
+Database/comparaisonBD.md
 
 # Folders
 Data perso/
@@ -25,8 +28,6 @@ Zip/
 Images perso/
 notebook/
 .venv/
-
-
 
 # Distribution / packaging
 .Python
