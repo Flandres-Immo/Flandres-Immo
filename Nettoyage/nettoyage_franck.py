@@ -43,6 +43,14 @@ COLUMNS_INDICATEURS_TO_KEEP = [
     'R2_adj',
 ]
 
+COLUMNS_REVENUS_TO_KEEP = [
+    "Code géographique",
+    "[DISP] Nbre de ménages fiscaux",
+    "Nom géographique GMS",
+    "[DISP] Nbre de personnes dans les ménages fiscaux",
+    "[DISP] Médiane (€)"
+]
+
 
 def nettoyage_dvf(filename:str) -> None:
     '''
@@ -107,7 +115,7 @@ def nettoyage_dvf(filename:str) -> None:
 
     # Write file in target folder
     print(f'Ecriture du fichier {PATH_FOLDER_TARGET + filename}')
-    df.to_csv(PATH_FOLDER_TARGET + filename, encoding=ENCODING_UTF8, sep=',')
+    df.to_csv(PATH_FOLDER_TARGET + filename, index=False, encoding=ENCODING_UTF8, sep=',')
     
     # On affiche la taille finale du fichier 
     print(f'*** Taille  du fichier final : {os.path.getsize(PATH_FOLDER_TARGET + filename)}\n')
@@ -136,12 +144,22 @@ def nettoyage_indicateurs(filename:str) -> None:
     # On conserve certaines colonnes :
     df = df[COLUMNS_INDICATEURS_TO_KEEP]
 
+    # ON change le nom de certaines colonnes
+    df = df.rename(columns = {'lwr.IPm2' : 'lwr_IPm2',	'upr.IPm2' : 'upr_IPm2'})
+
+    # Suppression des lignes n'ayant pas de numéros INSEE
+    df = df[df['INSEE_C'].notna()]
+    print(f"Shape Après suppression des lignes sans code INSEE : {df.shape}")
+
+    # On complète les valeurs vides par 0
+    df['id_zone'] = df['id_zone'].fillna(0)
+
     # Conversion de types en entier
     colonnes = ['id_zone', 'INSEE_C', 'EPCI', 'DEP', 'REG',	'nbobs_com', 'nbobs_mail']
     df[colonnes] = df[colonnes].apply(pd.to_numeric, errors='coerce').astype('Int64')
 
     # Conversion de types en décimal avec 2 chiffres après la virgule
-    colonnes = ['loypredm2', 'lwr.IPm2', 'upr.IPm2', 'R2_adj']
+    colonnes = ['loypredm2', 'lwr_IPm2', 'upr_IPm2', 'R2_adj']
     df[colonnes] = df[colonnes].apply(
         lambda x: pd.to_numeric(
             x.str.replace(',', '.', regex=False),
@@ -154,12 +172,69 @@ def nettoyage_indicateurs(filename:str) -> None:
 
     # Write file in target folder
     print(f'Ecriture du fichier {PATH_FOLDER_TARGET + filename}')
-    df.to_csv(PATH_FOLDER_TARGET + filename, encoding=ENCODING_CP1252, sep=',')
+    # df.to_csv(PATH_FOLDER_TARGET + filename, index=False, encoding=ENCODING_CP1252, sep=',')
+    df.to_csv(PATH_FOLDER_TARGET + filename, index=False, encoding=ENCODING_UTF8, sep=',')
 
     # On affiche la taille finale du fichier 
     print(f'*** Taille  du fichier final : {os.path.getsize(PATH_FOLDER_TARGET + filename)}\n')
 
 
+
+def nettoyage_revenus(filename:str) -> None:
+    '''
+        Nettoyage du fichier "revenus-en-france-geoptis.xlsx" : filename
+        Ecrit un fichier nettoyé dans le dossier PATH_FOLDER_TARGET
+
+        Args: filename: fichier de données à nettoyer
+
+        Return: None
+    '''
+    print('=' * 80)
+    text = f'CLEANING FILE : {filename}'
+    print(f'===== {text:^68} =====')
+    print('=' * 80 + '\n')
+
+    print(f'Lecture du fichier : {PATH_FOLDER_SOURCE + filename}')
+    print(f'*** Taille  du fichier : {os.path.getsize(PATH_FOLDER_SOURCE + filename)}')
+    df = pd.read_csv(PATH_FOLDER_SOURCE + filename, encoding=ENCODING_CP1252, sep=';')
+    print(f'Initial shape : {df.shape}')
+
+    # On conserve certaines colonnes :
+    df = df[COLUMNS_INDICATEURS_TO_KEEP]
+
+    # ON change le nom de certaines colonnes
+    df = df.rename(columns = {'lwr.IPm2' : 'lwr_IPm2',	'upr.IPm2' : 'upr_IPm2'})
+
+    # Suppression des lignes n'ayant pas de numéros INSEE
+    df = df[df['INSEE_C'].notna()]
+    print(f"Shape Après suppression des lignes sans code INSEE : {df.shape}")
+
+    # On complète les valeurs vides par 0
+    df['id_zone'] = df['id_zone'].fillna(0)
+
+    # Conversion de types en entier
+    colonnes = ['id_zone', 'INSEE_C', 'EPCI', 'DEP', 'REG',	'nbobs_com', 'nbobs_mail']
+    df[colonnes] = df[colonnes].apply(pd.to_numeric, errors='coerce').astype('Int64')
+
+    # Conversion de types en décimal avec 2 chiffres après la virgule
+    colonnes = ['loypredm2', 'lwr_IPm2', 'upr_IPm2', 'R2_adj']
+    df[colonnes] = df[colonnes].apply(
+        lambda x: pd.to_numeric(
+            x.str.replace(',', '.', regex=False),
+            errors='coerce'
+        )
+    ).round(2)
+
+    df = df.drop_duplicates()
+    print(f"Shape Après suppression des doublons : {df.shape}")
+
+    # Write file in target folder
+    print(f'Ecriture du fichier {PATH_FOLDER_TARGET + filename}')
+    # df.to_csv(PATH_FOLDER_TARGET + filename, index=False, encoding=ENCODING_CP1252, sep=',')
+    df.to_csv(PATH_FOLDER_TARGET + filename, index=False, encoding=ENCODING_UTF8, sep=',')
+
+    # On affiche la taille finale du fichier 
+    print(f'*** Taille  du fichier final : {os.path.getsize(PATH_FOLDER_TARGET + filename)}\n')
 
 
 if __name__ == '__main__':
@@ -171,5 +246,8 @@ if __name__ == '__main__':
         if filename[:3].lower() == 'dvf':
             nettoyage_dvf(filename)
 
-        if filename[:11].lower() == 'indicateurs':
+        elif filename[:11].lower() == 'indicateurs':
             nettoyage_indicateurs(filename)
+
+        elif filename[:7].lower() == 'revenus':
+            pass

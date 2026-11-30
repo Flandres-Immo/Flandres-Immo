@@ -8,6 +8,10 @@ __pycache__/
 
 # Files
 *.zip
+*.csv
+*.duckdb
+*.ipynb
+Database/comparaisonBD.md
 
 # Folders
 Data perso/
@@ -16,8 +20,6 @@ Zip/
 Images perso/
 Notebooks/
 .venv/
-
-
 
 # Distribution / packaging
 .Python
