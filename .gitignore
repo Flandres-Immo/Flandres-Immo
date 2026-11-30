@@ -8,6 +8,11 @@ __pycache__/
 
 # Files
 *.zip
+*.csv
+*.xlsx
+*.duckdb
+*.ipynb
+
 
 # Folders
 Data perso/
