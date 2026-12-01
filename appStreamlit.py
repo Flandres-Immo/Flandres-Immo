@@ -1,9 +1,14 @@
 
 import os
 import sys
-import streamlit as st
 import duckdb
+import numpy as np
+import pandas as pd
+
+import plotly.express as px
 from pathlib import Path
+import streamlit as st
+import base64
 
 
 # =====================================
@@ -11,7 +16,7 @@ from pathlib import Path
 # =====================================
 
 st.set_page_config(
-    page_title="Dashboard DVF",
+    page_title="Ventes immobilières",
     page_icon="📊",
     layout="wide"
 )
@@ -21,9 +26,6 @@ BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "Database" / "dashboard.duckdb"
 
 
-
-print(BASE_DIR)
-print(DB_PATH)
 
 # =====================================
 # CONNEXION À DUCKDB
@@ -37,32 +39,27 @@ con = get_connection()
 
 
 
-
-
-st.sidebar.header("Filtres")
-
-
-
 # =====================================
-# RÉCUPÉRATION DES DONNÉES
+# RÉCUPÉRATION DES ANALYSES (à travers les vues)
 # =====================================
-
-df = con.execute("""
-    SELECT *
-    FROM ventes
-    LIMIT 1000
-""").df()
 
 nombre_ventes = con.execute("""
-    SELECT COUNT(*)
-    FROM ventes
-""").fetchone()[0]
+    SELECT * FROM volume_ventes;
+""").df().values.item(0)
+
+
+
+
 
 # =====================================
 # AFFICHAGE
 # =====================================
 
-st.title("Dashboard DVF")
+
+st.sidebar.header("Filtres")
+
+
+st.title("Ventes imobilières")
 st.subheader("Données des ventes immobilières")
 
 # Indicateur principal
@@ -81,23 +78,6 @@ st.dataframe(
 )
 
 
-
-"""Tableau de bord TVA — Meridian Distribution.
-
-Lancement :  streamlit run app.py
-La page se met à jour toute seule chaque fois que vous enregistrez ce fichier.
-
-Complétez les TODO dans l'ordre des étapes du brief. Chaque TODO porte un nom
-(par exemple « CHIFFRES ») que l'étape du brief vous indique.
-ATTENTION : ils ne sont pas dans l'ordre du fichier (les étapes 3 et 6 sont en haut).
-Cherchez-les avec Ctrl+F (Cmd+F sur Mac).
-Ne passez à l'étape suivante que quand la vérification de l'étape en cours est bonne.
-"""
-
-import pandas as pd
-import plotly.express as px  # noqa: F401 — servira aux étapes 2 et 4, ne pas supprimer
-import streamlit as st
-import base64
 
 def time_to_str(tps):
     h = tps // 3600000
