@@ -9,9 +9,16 @@ __pycache__/
 # Files
 *.zip
 *.csv
+<<<<<<< HEAD
 *.duckdb
 *.ipynb
 *.xlsx
+=======
+*.xlsx
+*.duckdb
+*.ipynb
+Database/comparaisonBD.md
+>>>>>>> origin/dev
 
 # Folders
 Data perso/
@@ -22,8 +29,6 @@ Notebooks/
 .venv/
 Data_perso/
 Data cleaned/
-
-
 
 # Distribution / packaging
 .Python
