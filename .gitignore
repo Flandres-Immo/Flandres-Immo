@@ -8,6 +8,10 @@ __pycache__/
 
 # Files
 *.zip
+*.csv
+*.duckdb
+*.ipynb
+*.xlsx
 
 # Folders
 Data perso/
@@ -16,6 +20,8 @@ Zip/
 Images perso/
 Notebooks/
 .venv/
+Data_perso/
+Data cleaned/
 
 
 
