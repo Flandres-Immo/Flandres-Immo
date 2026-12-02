@@ -120,15 +120,15 @@ def nettoyer_revenus(fichier_source, fichier_sortie):
 if __name__ == "__main__":
     racine = Path(__file__).resolve().parents[1]
     fichiers = [
-        ("dvf Paris.csv", "dvf_paris_exemple.csv"),
-        ("dvf Haute Garonne.csv", "dvf_haute_garonne_exemple.csv"),
-        ("dvf Gironde.csv", "dvf_gironde_exemple.csv"),
+        ("dvf Alpes Maritimes.csv", "dvf_alpes_maritimes_nettoye.csv"),
+        ("dvf Nord.csv", "dvf_nord_nettoye.csv")
+       
     ]
     for nom_source, nom_sortie in fichiers:
         print(f"\nTraitement de {nom_source}")
         nettoyer_dvf(racine / "Data" / nom_source, racine / "Data cleaned" / nom_sortie)
 
-    dossier_loyers = racine / "Data" / "LOYERS MOYENS"
+    dossier_loyers = racine / "Data" / "Indicateurs loyers appartement 1 ou 2 pieces.csv"
     for fichier_source in sorted(dossier_loyers.glob("Indicateurs loyers *.csv")):
         print(f"\nTraitement de {fichier_source.name}")
         fichier_sortie = racine / "Data cleaned" / f"{fichier_source.stem}_clean.csv"
@@ -140,3 +140,15 @@ if __name__ == "__main__":
         nettoyer_revenus(fichier_revenus, racine / "Data cleaned" / "revenus_nettoyes.csv")
     else:
         print(f"\nRevenus ignorés, fichier absent : {fichier_revenus}")
+        fichier_source = racine / "Data" / "Indicateurs loyers appartement 1 ou 2 pieces.csv"
+
+
+#fichier_source = racine / "Data" / "Indicateurs loyers appartement 1 ou 2 pieces.csv"
+#if fichier_source.is_file():
+   # print(f"\nTraitement de {fichier_source.name}")
+
+    #fichier_sortie = racine / "Data cleaned" / "loyers_clean.csv"
+
+    #nettoyer_indicateurs_loyers(fichier_source, fichier_sortie)
+#else:
+ #   print(f"Fichier introuvable : {fichier_source}")

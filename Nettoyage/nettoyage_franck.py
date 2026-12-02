@@ -5,8 +5,8 @@ import numpy as np
 import pandas as pd
 
 # Folders with data
-PATH_FOLDER_SOURCE = "../Data/Bronze/"
-PATH_FOLDER_TARGET = "../Data/Silver/"
+PATH_FOLDER_SOURCE = "Data/Bronze/"
+PATH_FOLDER_TARGET = "Data/Silver/"
 
 # Encoding
 ENCODING_UTF8   = 'utf-8'
@@ -147,10 +147,6 @@ def nettoyage_indicateurs(filename:str) -> None:
     # ON change le nom de certaines colonnes
     df = df.rename(columns = {'lwr.IPm2' : 'lwr_IPm2',	'upr.IPm2' : 'upr_IPm2'})
 
-    # Suppression des lignes n'ayant pas de numéros INSEE
-    df = df[df['INSEE_C'].notna()]
-    print(f"Shape Après suppression des lignes sans code INSEE : {df.shape}")
-
     # On complète les valeurs vides par 0
     df['id_zone'] = df['id_zone'].fillna(0)
 
@@ -166,6 +162,10 @@ def nettoyage_indicateurs(filename:str) -> None:
             errors='coerce'
         )
     ).round(2)
+
+    # Suppression des lignes n'ayant pas de numéros INSEE
+    df = df[df['INSEE_C'].notna()]
+    print(f"Shape Après suppression des lignes sans code INSEE : {df.shape}")
 
     df = df.drop_duplicates()
     print(f"Shape Après suppression des doublons : {df.shape}")
@@ -189,6 +189,7 @@ def nettoyage_revenus(filename:str) -> None:
 
         Return: None
     '''
+    return
     print('=' * 80)
     text = f'CLEANING FILE : {filename}'
     print(f'===== {text:^68} =====')
@@ -206,7 +207,7 @@ def nettoyage_revenus(filename:str) -> None:
     df = df.rename(columns = {'lwr.IPm2' : 'lwr_IPm2',	'upr.IPm2' : 'upr_IPm2'})
 
     # Suppression des lignes n'ayant pas de numéros INSEE
-    df = df[df['INSEE_C'].notna()]
+    df = df[df['INSEE_C'].notna() & df['INSEE_C'].astype(str).str.strip().ne('')]
     print(f"Shape Après suppression des lignes sans code INSEE : {df.shape}")
 
     # On complète les valeurs vides par 0
@@ -243,6 +244,7 @@ if __name__ == '__main__':
     # Selon le nom du fichier on applique la fonction de nettoyage correspondante
     for filename in os.listdir(PATH_FOLDER_SOURCE):
 
+        print(filename)
         if filename[:3].lower() == 'dvf':
             nettoyage_dvf(filename)
 

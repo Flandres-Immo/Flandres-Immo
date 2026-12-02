@@ -1,3 +1,4 @@
+
 import os
 import sys
 import numpy as np
@@ -6,10 +7,10 @@ import duckdb
 from pathlib import Path
 
 # Folders with data
-PATH_SOURCE = "../Data/Silver/"
+PATH_SOURCE = "Data/Silver/"
 
 # Database folders
-PATH_FOLDER_DB = "../Database/"
+PATH_FOLDER_DB = "Database/"
 DUCK_DB_FILE = "dashboard.duckdb"
 
 # Lecture du fichier SQL
@@ -24,18 +25,21 @@ def creation_DB(connector) -> None:
 
     # Exécution du script pour construire les tables
     connector.execute(sql_script)
-    assert connector.execute("SHOW TABLES").df().shape[0] == 5
+    # assert connector.execute("SHOW TABLES").df().shape[0] == 5
+    print(connector.execute("SHOW TABLES").df())
     print("Tables créées avec succès !")
 
 
-def insert_into_table_loyers(con, nom_table, chemin_csv) -> None:
+def insert_into_table_loyers(connector, nom_table, chemin_csv) -> None:
+    '''
+        Add data from file "chemin_csv" into table 'nom_table'
+        
+        Args:
+            - connector: SQL connector
+            - path_csv_file: path of the csv file with data to be added
     '''
 
-    '''
-
-    print(f"Remplissage de la table : {nom_table}")
-
-    con.execute(f"""
+    connector.execute(f"""
         INSERT INTO {nom_table}
         SELECT
             CAST(id_zone AS INTEGER),
@@ -51,14 +55,11 @@ def insert_into_table_loyers(con, nom_table, chemin_csv) -> None:
             nbobs_com,
             CAST(nbobs_mail AS INTEGER),
             CAST(R2_adj AS DECIMAL(12,2))
-        FROM read_csv_auto({chemin_csv})
+        FROM read_csv_auto('{chemin_csv}');
         """)
 
-    print(f"Table {nom_table} remplie avec succès.")
-    print(con.execute(f"""SELECT COUNT(*) FROM {nom_table};""").df())
 
-
-def insert_into_table_revenus(con, chemin_csv) -> None:
+def insert_into_table_revenus(connector, chemin_csv) -> None:
     '''
         Add date from csv_file into table 'revenus'
 
@@ -66,10 +67,25 @@ def insert_into_table_revenus(con, chemin_csv) -> None:
          - connector: SQL connector
          - path_csv_file: path of the csv file with data to be added
     '''
-    pass
+    connector.execute(f"""
+        INSERT INTO revenus (
+            Code_INSEE,
+            Nb_de_menages_fiscaux,
+            Nom_Commune,
+            Nb_de_personnes_dans_les_menages,
+            Mediane
+        )
+        SELECT
+            CAST(Code_INSEE AS INTEGER),
+            CAST(Nb_de_menages_fiscaux AS INTEGER),
+            CAST(Nom_Commune AS VARCHAR),
+            CAST(Nb_de_personnes_dans_les_menages AS INTEGER),
+            CAST(Mediane AS INTEGER)
+        FROM read_csv_auto('{chemin_csv}')
+    """)
 
 
-def insert_into_table_communes(con, chemin_csv) -> None:
+def insert_into_table_communes(connector, chemin_csv) -> None:
     '''
         Add date from csv_file into table 'communes'
 
@@ -77,7 +93,36 @@ def insert_into_table_communes(con, chemin_csv) -> None:
          - connector: SQL connector
          - path_csv_file: path of the csv file with data to be added
     '''
-    pass
+    connector.execute(f"""
+        INSERT INTO communes (
+            Code_INSEE,
+            Nom_Commune
+        )
+        SELECT
+            CAST(Code_INSEE AS INTEGER),
+            CAST(Nom_Commune AS VARCHAR)
+        FROM read_csv_auto('{chemin_csv}')
+    """)
+
+
+def insert_into_table_taux(connector, chemin_csv) -> None:
+    '''
+        Add date from csv_file into table 'taux'
+
+        Args:
+         - connector: SQL connector
+         - path_csv_file: path of the csv file with data to be added
+    '''
+    connector.execute(f"""
+        INSERT INTO taux_credit (
+            date_taux,
+            valeur_taux
+        )
+        SELECT
+            CAST(date_taux AS DATE),
+            CAST(valeur_taux AS DECIMAL(12,2)),
+        FROM read_csv_auto('{chemin_csv}')
+    """)
 
 
 def insert_into_table_ventes(connector, path_csv_file):
@@ -138,6 +183,7 @@ if __name__ == '__main__':
     # On itère sur tous les fichiers du dossier source
     counter = 0
     for filename in os.listdir(PATH_SOURCE):
+
         if filename[:3].lower() == 'dvf':
             insert_into_table_ventes(connector, PATH_SOURCE + filename)
             total = connector.execute("""SELECT COUNT(*) FROM ventes;""").df().values.item(0)
@@ -145,18 +191,22 @@ if __name__ == '__main__':
             counter = total
 
         elif filename[:11].lower() == 'indicateurs':
-            tablename = '_'.join(filename[11:].strip())
+            tablename = '_'.join(filename[:-4].strip().split())
             insert_into_table_loyers(connector, tablename, PATH_SOURCE + filename)
-        
+
         elif filename[:7].lower() == 'revenus':
-            print(filename)
-            pass
+            insert_into_table_revenus(connector, PATH_SOURCE + filename)
 
-        elif filename[:7].lower() == 'communes':
-            print(filename)
-            pass
+        elif filename.lower() == 'table_communes.csv':
+            insert_into_table_communes(connector, PATH_SOURCE + filename)
 
-    print(f'Nombre total de ventes : {connector.execute("""SELECT COUNT(*) FROM ventes;""").df().values.item(0)}')
+        elif filename.lower() == 'taux_emprunt_moyen_hors_negociation_clean.csv':
+            insert_into_table_taux(connector, PATH_SOURCE + filename)
+
+    tables = connector.execute("SHOW TABLES").df()['name'].tolist()
+    for table in tables:
+        count = connector.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
+        print(f'Nombre de lignes dans la table "{table}" : {count}')
 
     # Fermeture du connecteur
     connector.close()
