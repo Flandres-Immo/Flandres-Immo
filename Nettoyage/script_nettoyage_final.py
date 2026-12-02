@@ -41,6 +41,10 @@ COLONNES_COMMUNES = {
     "code_insee", "nom_commune", "code_postal"
 }
 
+COLONNES_TAUX_CREDIT = {
+    'date' : 'date_taux', 'taux_pct' : 'valeur_taux'
+}
+
 
 def nettoyer_dvf(fichier_source, fichier_sortie):
     # 1. Lire les 12 colonnes en texte pour préserver les codes géographiques.
@@ -130,6 +134,14 @@ def nettoyer_revenus(fichier_source, fichier_sortie):
     valides = codes.str.fullmatch(r"(?:[0-9]{5}|2[AB][0-9]{3})", na=False)
     df["Code_INSEE"] = codes.where(valides)
 
+    # On retire les code insee qui contiennent des lettres (la corse 2A 2B)
+    df = df[df["Code_INSEE"].astype(str).str.fullmatch(r"\d+")]
+    df['Code_INSEE'] = pd.to_numeric(df['Code_INSEE'], errors='coerce').astype('Int64')
+
+    df['Nb_de_menages_fiscaux'] = pd.to_numeric(df['Nb_de_menages_fiscaux'], errors='coerce').astype('Int64')
+    df['Nb_de_personnes_dans_les_menages'] = pd.to_numeric(df['Nb_de_personnes_dans_les_menages'], errors='coerce').astype('Int64')
+    df['Mediane'] = pd.to_numeric(df['Mediane'], errors='coerce').astype('Int64')
+
     avant = len(df)
     df = df.dropna()
     print("Lignes incomplètes ou avec un code invalide retirées :", avant - len(df))
@@ -137,14 +149,13 @@ def nettoyer_revenus(fichier_source, fichier_sortie):
     df = df.drop_duplicates()
     print("Doublons retirés :", avant - len(df))
 
-    # print("fichier sortie", fichier_sortie)
-    # fichier_sortie = Path(fichier_sortie)
-    # fichier_sortie.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(fichier_sortie[:-4] + "csv", index=False, encoding="utf-8")
+    df[['Code_INSEE', 'Nom_Commune']].to_csv(PATH_FOLDER_TARGET + "table_communes.csv", index=False, encoding="utf-8-sig")
+    df.to_csv(fichier_sortie[:-4] + "csv", index=False, encoding="utf-8-sig")
     print("Lignes exportées :", len(df))
 
 
 def nettoyer_communes(fichier_source, fichier_sortie):
+    assert False
     df = pd.read_csv(fichier_source, usecols=list(COLONNES_COMMUNES), dtype=str, keep_default_na=False)
     print("Lignes lues :", len(df))
 
@@ -164,19 +175,41 @@ def nettoyer_communes(fichier_source, fichier_sortie):
     print("Lignes exportées :", len(df))
 
 
+def nettoyer_taux_emprunt_moyen(fichier_source, fichier_sortie):
+    
+    df = pd.read_csv(fichier_source, sep=";",
+                    usecols=COLONNES_TAUX_CREDIT
+        )[list(COLONNES_TAUX_CREDIT)].rename(columns=COLONNES_TAUX_CREDIT)
+    
+    print("Lignes lues :", len(df))
+
+    df['valeur_taux'] = (
+        pd.to_numeric(
+            df['valeur_taux'].astype(str).str.replace(',', '.', regex=False),
+            errors='coerce'
+        ).astype('Float64')
+    )
+
+    fichier_sortie = Path(fichier_sortie)
+    fichier_sortie.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(fichier_sortie, index=False, encoding="utf-8")
+    print("Lignes exportées :", len(df))
+
 
 if __name__ == "__main__":
     racine = Path(__file__).resolve().parents[1]
 
     # Creation du dossier Silver
-    pass
+    if not os.path.exists(PATH_FOLDER_TARGET):
+        print('Création du dossier : "Data/Silver/"')
+        os.makedirs(PATH_FOLDER_TARGET)
 
     for nom_source in os.listdir(PATH_FOLDER_SOURCE):
 
-        # if nom_source[:3].lower() == 'dvf':
-        #     print(f"\nTraitement du fichier de ventes : {nom_source}")
-        #     nettoyer_dvf(racine / PATH_FOLDER_SOURCE / nom_source, 
-        #                  racine / PATH_FOLDER_TARGET / nom_source)
+        if nom_source[:3].lower() == 'dvf':
+            print(f"\nTraitement du fichier de ventes : {nom_source}")
+            nettoyer_dvf(racine / PATH_FOLDER_SOURCE / nom_source, 
+                         racine / PATH_FOLDER_TARGET / nom_source)
 
         if nom_source[:11].lower() == 'indicateurs':
             print(f"\nTraitement du fichier de loyers : {nom_source}")
@@ -186,13 +219,19 @@ if __name__ == "__main__":
         elif nom_source[:7].lower() == 'revenus':
             print(f"\nTraitement du fichier de revenus : {nom_source}")
             nettoyer_revenus(racine / PATH_FOLDER_SOURCE / nom_source, 
-                             racine / PATH_FOLDER_TARGET / nom_source)
+                             PATH_FOLDER_TARGET + nom_source)
 
         if nom_source.lower() == 'communes_nettoyees.csv':
-            print(f"\nTraitement du fichier de communes : {nom_source}")
-            nettoyer_communes(racine / PATH_FOLDER_SOURCE / nom_source, 
-                             racine / PATH_FOLDER_TARGET / nom_source)
+            print("Fichier communes_nettoyees.csv")
+            # print(f"\nTraitement du fichier de communes : {nom_source}")
+            # nettoyer_communes(racine / PATH_FOLDER_SOURCE / nom_source, 
+            #                  racine / PATH_FOLDER_TARGET / nom_source)
 
+        if nom_source.lower() == 'taux_emprunt_moyen_hors_negociation_clean.csv':
+            print(f"\nTraitement du fichier de revenus : {nom_source}")
+            nettoyer_taux_emprunt_moyen(racine / PATH_FOLDER_SOURCE / nom_source, 
+                                        racine / PATH_FOLDER_TARGET / nom_source)
+            
         elif ('taux' in nom_source.lower()) or \
              ('credit' in nom_source.lower()):
             # On copie le fichier de BRONZE vers SILVER (sans y toucher)

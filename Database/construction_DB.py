@@ -32,7 +32,11 @@ def creation_DB(connector) -> None:
 
 def insert_into_table_loyers(connector, nom_table, chemin_csv) -> None:
     '''
-
+        Add data from file "chemin_csv" into table 'nom_table'
+        
+        Args:
+            - connector: SQL connector
+            - path_csv_file: path of the csv file with data to be added
     '''
 
     connector.execute(f"""
@@ -91,14 +95,12 @@ def insert_into_table_communes(connector, chemin_csv) -> None:
     '''
     connector.execute(f"""
         INSERT INTO communes (
-            code_insee,
-            Nom_Commune,
-            code_postal
+            Code_INSEE,
+            Nom_Commune
         )
         SELECT
-            CAST(code_insee AS INTEGER),
-            CAST(Nom_Commune AS VARCHAR),
-            CAST(code_postal AS INTEGER)
+            CAST(Code_INSEE AS INTEGER),
+            CAST(Nom_Commune AS VARCHAR)
         FROM read_csv_auto('{chemin_csv}')
     """)
 
@@ -112,12 +114,12 @@ def insert_into_table_taux(connector, chemin_csv) -> None:
          - path_csv_file: path of the csv file with data to be added
     '''
     connector.execute(f"""
-        INSERT INTO taux (
-            mois_annee,
+        INSERT INTO taux_credit (
+            date_taux,
             valeur_taux
         )
         SELECT
-            CAST(mois_anne AS DATE),
+            CAST(date_taux AS DATE),
             CAST(valeur_taux AS DECIMAL(12,2)),
         FROM read_csv_auto('{chemin_csv}')
     """)
@@ -181,6 +183,7 @@ if __name__ == '__main__':
     # On itère sur tous les fichiers du dossier source
     counter = 0
     for filename in os.listdir(PATH_SOURCE):
+
         if filename[:3].lower() == 'dvf':
             insert_into_table_ventes(connector, PATH_SOURCE + filename)
             total = connector.execute("""SELECT COUNT(*) FROM ventes;""").df().values.item(0)
@@ -194,7 +197,7 @@ if __name__ == '__main__':
         elif filename[:7].lower() == 'revenus':
             insert_into_table_revenus(connector, PATH_SOURCE + filename)
 
-        elif filename[:8].lower() == 'communes':
+        elif filename.lower() == 'table_communes.csv':
             insert_into_table_communes(connector, PATH_SOURCE + filename)
 
         elif filename.lower() == 'taux_emprunt_moyen_hors_negociation_clean.csv':

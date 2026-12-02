@@ -49,17 +49,6 @@ def get_connection():
 
 con = get_connection()
 
-# Fonction de fermeture
-# def shutdown(signum, frame):
-#     print("\nArrêt de l'application...")
-
-#     con.close()
-
-#     print("Connexion DuckDB fermée.")
-#     sys.exit(0)
-
-# # Interception de CTRL+C
-# signal.signal(signal.SIGINT, shutdown)
 
 # =====================================
 # RÉCUPÉRATION DES ANALYSES (à travers les vues)
