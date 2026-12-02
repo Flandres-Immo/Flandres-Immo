@@ -12,9 +12,6 @@ __pycache__/
 *.xlsx
 *.duckdb
 *.ipynb
-
-*.duckdb
-*.ipynb
 Database/comparaisonBD.md
 
 # Folders
@@ -27,7 +24,7 @@ Docs/
 Zip/
 Images perso/
 notebook/
-streamlit/
+.streamlit/secrets.toml
 .venv/
 
 # Distribution / packaging
