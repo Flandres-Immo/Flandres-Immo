@@ -241,16 +241,5 @@ __marimo__/
 Data/
 code_netoyage_csv.py 
 .venv/
-<<<<<<< HEAD
-explication.txt
-nettoyage_revenus.ipynb 
-nettoyage_loyer.ipynb
-nettoyage_csv.ipynb  
-Data_clean/
-code_netoyage_csv.py 
-mon_projet/app.py
-.streamlit/
-=======
 /drive-download-20261124T124355Z-1-001/
 explication.txt
->>>>>>> origin/DEV
