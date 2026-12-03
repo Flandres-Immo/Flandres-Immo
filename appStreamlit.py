@@ -55,7 +55,7 @@ con = get_connection()
 # =====================================
 
 nombre_ventes = con.execute("""
-    SELECT * FROM volume_ventes;
+    SELECT * FROM nombre_ventes;
 """).df().values.item(0)
 
 nombre_ventes_maisons = con.execute("""
@@ -70,7 +70,9 @@ df_evolution = con.execute("""
     SELECT * FROM evolution_ventes;
 """).df()
 
-
+prix_median_m2_maison = con.execute("""
+    SELECT * FROM prix_median_m2_maison;
+""").df().values.item(0)
 # =====================================
 # AFFICHAGE
 # =====================================
@@ -95,7 +97,7 @@ with synthese:
     col1.metric("Total", nombre_ventes, delta_color="yellow")
     col2.metric("Ventes maisons", nombre_ventes_maisons, f"{nombre_ventes_maisons / nombre_ventes:.1%} du total", delta_color="green")
     col3.metric("Ventes appartements", nombre_ventes_appartements, f"{nombre_ventes_appartements / nombre_ventes:.1%} du total", delta_color="blue")
-
+    col3.metric("Prix médian au m² maison", f"{prix_median_m2_maison:,.0f} €".replace(",", " "), delta_color="blue")
 
     # Evolution
     df_evolution = df_evolution.sort_values("mois")
