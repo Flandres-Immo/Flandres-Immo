@@ -148,7 +148,7 @@ tab1, tab2, tab3, tab4 = st.tabs([
 ])
 
 # ==================== TAB 1: VUE D'ENSEMBLE ====================
-with tab1:
+with tab1: 
     col_left, col_right = st.columns([0.6, 0.4])
 
     with col_left:

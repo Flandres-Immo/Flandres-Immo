@@ -71,6 +71,7 @@ df_evolution = con.execute("""
 """).df()
 
 
+
 # =====================================
 # AFFICHAGE
 # =====================================
@@ -81,7 +82,7 @@ st.title("Ventes imobilières")
 st.subheader("Données des ventes immobilières")
 
 
-synthese, page2, page3, page4 = st.tabs(["📊 Synthèse", "🔍 page2", "🎯 page3", "⏱️ page4"], on_change="rerun")
+synthese, page1, page2, page3, page4 = st.tabs(["Synthèse", "📊 page1", "🔍 page2", "🎯 page3", "⏱️ page4"], on_change="rerun")
 
 with synthese:
     col1, col2, col3 = st.columns(3)
@@ -97,6 +98,7 @@ with synthese:
     col3.metric("Ventes appartements", nombre_ventes_appartements, f"{nombre_ventes_appartements / nombre_ventes:.1%} du total", delta_color="blue")
 
 
+with page1:
     # Evolution
     df_evolution = df_evolution.sort_values("mois")
 
