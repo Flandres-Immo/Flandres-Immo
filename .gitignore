@@ -7,6 +7,7 @@ __pycache__/
 *.so
 
 # Files
+appStreamlit.py
 *.zip
 *.csv
 *.xlsx
@@ -15,7 +16,6 @@ __pycache__/
 Database/comparaisonBD.md
 
 # Folders
-Data perso/
 bouched_rohne/
 clean_data/
 Data_clean/
