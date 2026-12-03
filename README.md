@@ -73,4 +73,5 @@ Toutes les données sont ici :
   (cela va remplir le dossier Data/silver avec les données  nettoyées)
 - lancer le script : Database/scriptCreationDB.py
   (cela va créer la base de donnée et le fichier dashboard.duckdb)
-- ...
+- lancer le script : Analyse/script_analyses.py
+  (cela va créer les analyses dans des view duckDB)

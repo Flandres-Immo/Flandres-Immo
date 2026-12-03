@@ -138,11 +138,11 @@ df_revenu = traiter_fichier(
 print(df_revenu.shape)
 df_revenu.to_csv("./data_clean/revenus_nettoyes.csv", index=False, encoding="utf-8-sig")
 
-#df_loyer = traiter_fichier(
- #   "./data/Indicateurs loyers appartement 1 ou 2 pieces.csv"
-#)
+df_loyer = traiter_fichier(
+   "./data/Indicateurs loyers appartement 1 ou 2 pieces.csv"
+)
 
-#df_dvf = traiter_fichier(
-  #  "./data/dvf.csv"
-#)
+df_dvf = traiter_fichier(
+    "./data/dvf.csv"
+)
 

@@ -16,10 +16,14 @@ Database/comparaisonBD.md
 
 # Folders
 Data perso/
+bouched_rohne/
+clean_data/
+Data_clean/
+raw_data/
 Docs/
 Zip/
 Images perso/
-Notebooks/
+notebook/
 .venv/
 
 # Distribution / packaging

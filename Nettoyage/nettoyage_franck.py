@@ -245,10 +245,10 @@ if __name__ == '__main__':
     for filename in os.listdir(PATH_FOLDER_SOURCE):
 
         print(filename)
-        # if filename[:3].lower() == 'dvf':
-        #     nettoyage_dvf(filename)
+        if filename[:3].lower() == 'dvf':
+            nettoyage_dvf(filename)
 
-        if filename[:11].lower() == 'indicateurs':
+        elif filename[:11].lower() == 'indicateurs':
             nettoyage_indicateurs(filename)
 
         elif filename[:7].lower() == 'revenus':

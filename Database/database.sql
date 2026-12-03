@@ -87,21 +87,33 @@ CREATE TABLE IF NOT EXISTS ventes (
     surface_reelle_bati INTEGER,
     nombre_pieces_principales INTEGER,
     surface_terrain INTEGER
-)
+--    FOREIGN KEY (code_commune)
+--        REFERENCES communes(code_insee)
+);
 
 
 -- Table des communes
 CREATE TABLE IF NOT EXISTS communes (
     code_insee INTEGER PRIMARY KEY,
-    nom_commune VARCHAR,
-    code_postal INTEGER
+    nom_commune VARCHAR
+--    code_postal INTEGER
+);
+
+
+-- Table des revenus
+CREATE TABLE IF NOT EXISTS revenus (
+    Code_INSEE INTEGER PRIMARY KEY,
+    Nb_de_menages_fiscaux INTEGER,
+    Nom_Commune VARCHAR,
+    Nb_de_personnes_dans_les_menages INTEGER,
+    Mediane INTEGER
 );
 
 
 -- Table des taux de crédits (d'emprunts)
 CREATE TABLE IF NOT EXISTS taux_credit (
     date_taux DATE PRIMARY KEY,
-    value_taux FLOAT
+    valeur_taux FLOAT
 );
 
 
