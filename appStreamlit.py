@@ -53,22 +53,25 @@ con = get_connection()
 # =====================================
 # RÉCUPÉRATION DES ANALYSES (à travers les vues)
 # =====================================
+nb = con.execute( """
+    SELECT count(*) FROM ventes;
+""").df().values.item(0) 
 
-nombre_ventes = con.execute("""
-    SELECT * FROM volume_ventes;
-""").df().values.item(0)
+ #nombre_ventes = con.execute("""
+#     #SELECT * FROM volume_ventes;
+# #""").df().values.item(0)
 
-nombre_ventes_maisons = con.execute("""
-    SELECT * FROM volume_ventes_maisons;
-""").df().values.item(0)
+# nombre_ventes_maisons = con.execute("""
+#     SELECT * FROM volume_ventes_maisons;
+# """).df().values.item(0)
 
-nombre_ventes_appartements = con.execute("""
-    SELECT * FROM volume_ventes_appartements;
-""").df().values.item(0)
+# nombre_ventes_appartements = con.execute("""
+#     SELECT * FROM volume_ventes_appartements;
+# """).df().values.item(0)
 
-df_evolution = con.execute("""
-    SELECT * FROM evolution_ventes;
-""").df()
+# df_evolution = con.execute("""
+#     SELECT * FROM evolution_ventes;
+# """).df()
 
 
 # =====================================
@@ -85,39 +88,39 @@ synthese, page2, page3, page4 = st.tabs(["📊 Synthèse", "🔍 page2", "🎯 p
 
 with synthese:
     col1, col2, col3 = st.columns(3)
+    col1.metric("Total", nb, delta_color="yellow")
+    # # Indicateur principal
+    # st.metric(
+    #     label="Nombre total de ventes",
+    #     value=f"{nombre_ventes:,}".replace(",", " ")
+    # )
 
-    # Indicateur principal
-    st.metric(
-        label="Nombre total de ventes",
-        value=f"{nombre_ventes:,}".replace(",", " ")
-    )
-
-    col1.metric("Total", nombre_ventes, delta_color="yellow")
-    col2.metric("Ventes maisons", nombre_ventes_maisons, f"{nombre_ventes_maisons / nombre_ventes:.1%} du total", delta_color="green")
-    col3.metric("Ventes appartements", nombre_ventes_appartements, f"{nombre_ventes_appartements / nombre_ventes:.1%} du total", delta_color="blue")
+    # col1.metric("Total", nombre_ventes, delta_color="yellow")
+    # col2.metric("Ventes maisons", nombre_ventes_maisons, f"{nombre_ventes_maisons / nombre_ventes:.1%} du total", delta_color="green")
+    # col3.metric("Ventes appartements", nombre_ventes_appartements, f"{nombre_ventes_appartements / nombre_ventes:.1%} du total", delta_color="blue")
 
 
-    # Evolution
-    df_evolution = df_evolution.sort_values("mois")
+    # # Evolution
+    # df_evolution = df_evolution.sort_values("mois")
 
-    fig = px.bar(
-        df_evolution,
-        x="mois",
-        y="nb_ventes",
-        title="Nombre de ventes immobilières par mois",
-        labels={
-            "mois": "Mois",
-            "nb_ventes": "Nombre de ventes"
-        }
-    )
+    # fig = px.bar(
+    #     df_evolution,
+    #     x="mois",
+    #     y="nb_ventes",
+    #     title="Nombre de ventes immobilières par mois",
+    #     labels={
+    #         "mois": "Mois",
+    #         "nb_ventes": "Nombre de ventes"
+    #     }
+    # )
 
-    fig.update_layout(
-        xaxis=dict(
-            tickformat="%m/%Y",
-            title="Mois"
-        ),
-        yaxis_title="Nombre de ventes",
-        hovermode="x unified"
-    )
+    # fig.update_layout(
+    #     xaxis=dict(
+    #         tickformat="%m/%Y",
+    #         title="Mois"
+    #     ),
+    #     yaxis_title="Nombre de ventes",
+    #     hovermode="x unified"
+    # )
 
-    st.plotly_chart(fig, use_container_width=True)
+    # st.plotly_chart(fig, use_container_width=True)
