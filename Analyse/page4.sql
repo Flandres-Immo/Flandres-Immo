@@ -6,3 +6,6 @@ CREATE OR REPLACE VIEW evolution_ventes AS
         COUNT(*) AS nb_ventes
     FROM ventes
     GROUP BY DATE_TRUNC('month', date_mutation)
+
+
+    
