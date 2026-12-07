@@ -163,7 +163,7 @@ with page2:
     afficher_achat()
 
 with page3:
-    afficher_locatif()
+   afficher_locatif(prop_type)
 
 with page4:
     afficher_revenus()
