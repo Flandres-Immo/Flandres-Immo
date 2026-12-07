@@ -2,7 +2,6 @@
 import os
 import sys
 import signal
-import duckdb
 import numpy as np
 import pandas as pd
 
@@ -10,11 +9,9 @@ import plotly.express as px
 from pathlib import Path
 import streamlit as st
 import base64
+from vues.accueil import get_connection
+from vues.page4 import afficher_revenus
 
-
-# Database folder
-PATH_FOLDER_DB = "Database/"
-DUCK_DB_FILE = "dashboard.duckdb"
 
 # Analyse folder
 PATH_FOLDER_ANALYSE = "Analyse/"
@@ -34,18 +31,12 @@ st.set_page_config(
 
 # Chemin vers la base de données
 BASE_DIR = Path(__file__).resolve().parent
-# DB_PATH = BASE_DIR / "Database" / "dashboard.duckdb"
 
 
 
 # =====================================
 # CONNEXION À DUCKDB
 # =====================================
-
-@st.cache_resource
-def get_connection():
-    return duckdb.connect(PATH_FOLDER_DB + DUCK_DB_FILE)
-    # return duckdb.connect(str(DB_PATH), read_only=True)
 
 con = get_connection()
 
@@ -126,3 +117,6 @@ with page1:
     # )
 
     # st.plotly_chart(fig, use_container_width=True)
+
+with page4:
+    afficher_revenus()
