@@ -6,3 +6,4 @@ def afficher_achat():
     st.title("Marché Achat (DVF)")
     st.write("Bienvenue dans l'analyse des ventes immobilières.")
     
+   
