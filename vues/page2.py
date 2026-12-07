@@ -39,6 +39,28 @@ connector = get_connection()
 
 def afficher_achat():
 
+
+    df_kpi = connector.execute(
+    "SELECT * FROM v_indicateurs_globaux"
+    ).df()
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        "Nombre de ventes",
+        f"{df_kpi['nombre_ventes'][0]:,.0f}".replace(",", " ")
+    )
+
+    col2.metric(
+        "Prix moyen",
+        f"{df_kpi['prix_moyen'][0]:,.0f} €".replace(",", " ")
+    )
+
+    col3.metric(
+        "Prix moyen au m²",
+        f"{df_kpi['prix_m2_moyen'][0]:,.0f} €/m²"
+    )
+
     # Récupération des données de la VIEW
     df_synthese = connector.execute("""
         SELECT *
