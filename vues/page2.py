@@ -20,7 +20,9 @@ df_analyse_cumulee = connector.execute("""
 # Extraction de l'analyses à partir des vues
 # pour l'affichage de l'évolution mensuelle des indicateurs
 df_evolution = connector.execute("""
-    SELECT periode, nom_commune, categorie, nombre_ventes, prix_moyen, prix_m2_moyen
+    SELECT periode, nom_commune, categorie, nombre_ventes, 
+           prix_moyen, prix_m2_moyen, surface_moyenne,
+           prix_median, prix_m2_median, surface_mediane
     FROM v_analyse_communes
     WHERE periode_type = 'Mois'
       AND periode IS NOT NULL
@@ -29,6 +31,10 @@ df_evolution = connector.execute("""
 
 
 def afficher_3_indicateurs(df, city):
+    '''
+        Affiche les 3 indicateurs pour une ville donnée ou pour les 10 plus grandes villes.
+    '''
+
     # La vue SQL est déjà agrégée par commune et catégorie pour la période cumulée.
     # Ne pas refaire de moyenne des prix à partir des lignes mensuelles.
     graphiques = [
@@ -173,7 +179,9 @@ def afficher_evolution_prix_moyen_ventes(evolution_complete, city, categorie):
     '''
         Affiche l'évolution du prix moyen des ventes pour une catégorie donnée et une ville donnée.
     '''
-    
+
+    st.subheader("Évolution du prix moyen des ventes")
+
     if city == "Toutes les villes (Top 10)":
         fig_prix = px.line(
             evolution_complete,
@@ -275,6 +283,11 @@ def afficher_evolution_prix_m2_ventes(evolution_complete, city, categorie):
 
     st.plotly_chart(fig_prix_m2, use_container_width=True)
 
+
+
+# ---------------------------
+#  Fonction principale
+# ---------------------------
 
 def afficher_achat(city, type_local, year_range):
     '''
