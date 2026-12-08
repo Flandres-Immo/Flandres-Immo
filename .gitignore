@@ -250,3 +250,5 @@ code_netoyage_csv.py
 .venv/
 /drive-download-20261124T124355Z-1-001/
 
+# Clés privées (Snowflake, etc.)
+.secrets/

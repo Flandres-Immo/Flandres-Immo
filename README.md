@@ -75,3 +75,19 @@ Toutes les données sont ici :
   (cela va créer la base de donnée et le fichier dashboard.duckdb)
 - lancer le script : Analyse/script_analyses.py
   (cela va créer les analyses dans des view duckDB)
+- lancer le script : Database/sync_snowflake.py
+  (cela copie les tables et les vues DuckDB dans Snowflake, lues par l'app en ligne)
+
+## Snowflake
+
+L'app lit ses données dans Snowflake (base `FLANDRES_IMMO`, schéma `DASHBOARD`).
+DuckDB reste l'outil de calcul : Snowflake sert les résultats à l'app en ligne.
+
+- **Mise en place** (une seule fois, déjà faite) : `Database/snowflake_setup.sql`, à exécuter dans Snowsight avec le rôle `ACCOUNTADMIN`.
+- **Mettre à jour les données** : reconstruire la base DuckDB, puis `python Database/sync_snowflake.py`
+  (ou `python Database/sync_snowflake.py ventes revenus` pour quelques tables).
+- **Connexions** : dans `.streamlit/secrets.toml` (jamais commité), demander le contenu à Amaury.
+  - `[connections.snowflake]` : l'app, en lecture seule (`FLANDRES_APP_USER`).
+  - `[connections.snowflake_equipe]` : le chargement des données (`FLANDRES_LOADER_USER`).
+- **Travailler sans Snowflake** : sans section `[connections.snowflake]`, l'app lit `Database/dashboard.duckdb`.
+  On peut aussi forcer la base locale avec la variable d'environnement `FLANDRES_SOURCE=duckdb`.
