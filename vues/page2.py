@@ -115,9 +115,153 @@ def afficher_3_indicateurs(df, city):
                     unsafe_allow_html=True,
                 )
 
-def afficher_evolution_indicateurs(df, city, categorie):
+def afficher_evolution_nb_ventes(evolution_complete, city, categorie):
+    '''
+        Affiche l'évolution du nombre de ventes pour une catégorie donnée et une ville donnée.
+    '''
     st.subheader("Évolution du nombre de ventes")
-    evolution_categorie = df[df["categorie"] == categorie].copy()
+
+    evolution_complete["nombre_ventes"] = (
+        evolution_complete["nombre_ventes"].fillna(0).astype(int)
+    )
+
+    labels={
+        "periode": "Mois",
+        "nombre_ventes": "Nombre de ventes",
+        "nom_commune": "Ville",
+    }
+    
+    if city == "Toutes les villes (Top 10)":
+
+        fig_line = px.line(
+            evolution_complete,
+            x="periode",
+            y="nombre_ventes",
+            color="nom_commune",
+            markers=True,
+            color_discrete_sequence=(px.colors.qualitative.Plotly),
+            labels=labels,
+        )
+        fig_line.update_xaxes(dtick="M3", tickformat="%b<br>%Y", tickangle=-35)
+        fig_line.update_layout(
+            height=450,
+            margin=dict(l=10, r=10, t=55, b=10),
+            legend_title_text="Ville",
+        )
+        st.plotly_chart(fig_line, use_container_width=True)
+
+    else:
+        fig = px.bar(
+            evolution_complete,
+            x="periode",
+            y="nombre_ventes",
+            color=None,
+            barmode="group",
+            color_discrete_sequence=(["#3498DB"]),
+            labels=labels,
+        )
+        fig.update_xaxes(dtick="M3", tickformat="%b<br>%Y", tickangle=-35)
+        fig.update_layout(
+            height=450,
+            margin=dict(l=10, r=10, t=55, b=10),
+            legend_title_text="Ville",
+        )
+        st.plotly_chart(fig, use_container_width=True)
+
+
+def afficher_evolution_prix_moyen_ventes(evolution_complete, city, categorie):
+    '''
+        Affiche l'évolution du prix moyen des ventes pour une catégorie donnée et une ville donnée.
+    '''
+    
+    if city == "Toutes les villes (Top 10)":
+        fig_prix = px.line(
+            evolution_complete,
+            x="periode",
+            y="prix_moyen",
+            color="nom_commune",
+            markers=True,
+            color_discrete_sequence=px.colors.qualitative.Plotly,
+            labels={
+                "periode": "Mois",
+                "prix_moyen": "Prix moyen de vente (€)",
+                "nom_commune": "Ville",
+            },
+        )
+        fig_prix.update_xaxes(dtick="M3", tickformat="%b<br>%Y", tickangle=-35)
+        fig_prix.update_yaxes(tickformat=",.0f", ticksuffix=" €")
+        fig_prix.update_layout(
+            height=450,
+            margin=dict(l=10, r=10, t=55, b=10),
+            legend_title_text="Ville",
+        )
+        st.plotly_chart(fig_prix, use_container_width=True)
+    else:
+        evolution_prix = evolution_complete.dropna(subset=["prix_moyen"])
+
+        if evolution_prix.empty:
+            st.info("Aucun prix moyen mensuel disponible pour cette ville.")
+            return
+
+        fig_prix = px.bar(
+            evolution_prix,
+            x="periode",
+            y="prix_moyen",
+            color_discrete_sequence=["#2ECC71"],
+            labels={
+                "periode": "Mois",
+                "prix_moyen": "Prix moyen de vente (€)",
+            },
+        )
+        fig_prix.update_xaxes(dtick="M3", tickformat="%b<br>%Y", tickangle=-35)
+        fig_prix.update_yaxes(tickformat=",.0f", ticksuffix=" €")
+        fig_prix.update_layout(
+            height=450,
+            margin=dict(l=10, r=10, t=55, b=10),
+            showlegend=False,
+        )
+        st.plotly_chart(fig_prix, use_container_width=True)
+
+
+def afficher_achat():
+    '''
+        Affiche les analyses de la page 2
+
+    '''
+
+    # On récupère le type de bien et la ville sélectionnés dans la session Streamlit
+    type_local = st.session_state["type_local"]
+    city = st.session_state["city"]
+
+    # Filtre en fonction des sélections de l'utilisateur
+    categorie = {"Tous": "Maison + appartement"}.get(type_local, type_local)
+
+    df_filtre = df_analyse_cumulee[df_analyse_cumulee["categorie"] == categorie].copy()
+
+    if city == "Toutes les villes (Top 10)":
+        df_filtre = df_filtre[df_filtre["nom_commune"].isin(villes)]
+        titre = f"🏆 10 grandes villes ({categorie})"
+    else:
+        df_filtre = df_filtre[df_filtre["nom_commune"] == city]
+        titre = f"{city} ({categorie})"
+
+    st.title(titre)
+    st.caption("Période : juillet 2021 à juin 2026")
+
+    if df_filtre.empty:
+        st.info("Aucune donnée pour cette ville et ce type de bien.")
+        return
+
+    # ---------------------------
+    # Affichage des 3 indicateurs
+    # ---------------------------
+
+    afficher_3_indicateurs(df_filtre, city)
+   
+    # ---------------------------
+    # On récupère les données mensuelles pour l'évolution des indicateurs  
+    
+    evolution_categorie = df_evolution[df_evolution["categorie"] == categorie].copy()
 
     if evolution_categorie.empty:
         st.info("Aucune donnée mensuelle disponible pour ce type de bien.")
@@ -146,153 +290,26 @@ def afficher_evolution_indicateurs(df, city, categorie):
         end=evolution_categorie["periode"].max(),
         freq="MS",
     )
+
     calendrier = pd.MultiIndex.from_product(
         [mois, villes_selectionnees],
         names=["periode", "nom_commune"],
     ).to_frame(index=False)
+
     evolution_complete = calendrier.merge(
-        evolution_villes[
-            ["periode", "nom_commune", "nombre_ventes", "prix_moyen"]
-        ],
+        evolution_villes[["periode", "nom_commune", "nombre_ventes", "prix_moyen"]],
         on=["periode", "nom_commune"],
         how="left",
     )
-    evolution_complete["nombre_ventes"] = (
-        evolution_complete["nombre_ventes"].fillna(0).astype(int)
-    )
-
-    if city == "Toutes les villes (Top 10)":
-
-        fig_line = px.line(
-            evolution_complete,
-            x="periode",
-            y="nombre_ventes",
-            color="nom_commune",
-            markers=True,
-            color_discrete_sequence=(
-                px.colors.qualitative.Plotly
-            ),
-            labels={
-                "periode": "Mois",
-                "nombre_ventes": "Nombre de ventes",
-                "nom_commune": "Ville",
-            },
-        )
-        fig_line.update_xaxes(dtick="M3", tickformat="%b<br>%Y", tickangle=-35)
-        fig_line.update_layout(
-            height=450,
-            margin=dict(l=10, r=10, t=55, b=10),
-            legend_title_text="Ville",
-        )
-        st.plotly_chart(fig_line, use_container_width=True)
-
-        st.subheader("Évolution du prix moyen des ventes")
-        fig_prix = px.line(
-            evolution_complete,
-            x="periode",
-            y="prix_moyen",
-            color="nom_commune",
-            markers=True,
-            color_discrete_sequence=px.colors.qualitative.Plotly,
-            labels={
-                "periode": "Mois",
-                "prix_moyen": "Prix moyen de vente (€)",
-                "nom_commune": "Ville",
-            },
-        )
-        fig_prix.update_xaxes(dtick="M3", tickformat="%b<br>%Y", tickangle=-35)
-        fig_prix.update_yaxes(tickformat=",.0f", ticksuffix=" €")
-        fig_prix.update_layout(
-            height=450,
-            margin=dict(l=10, r=10, t=55, b=10),
-        )
-        st.plotly_chart(fig_prix, use_container_width=True)
-
-    else:
-        fig = px.bar(
-            evolution_complete,
-            x="periode",
-            y="nombre_ventes",
-            color=None,
-            barmode="group",
-            color_discrete_sequence=(["#3498DB"]),
-            labels={
-                "periode": "Mois",
-                "nombre_ventes": "Nombre de ventes",
-                "nom_commune": "Ville",
-            },
-        )
-        fig.update_xaxes(dtick="M3", tickformat="%b<br>%Y", tickangle=-35)
-        fig.update_layout(
-            height=450,
-            margin=dict(l=10, r=10, t=55, b=10),
-            legend_title_text="Ville",
-        )
-        st.plotly_chart(fig, use_container_width=True)
-
-        st.subheader("Évolution du prix moyen des ventes")
-        evolution_prix = evolution_complete.dropna(subset=["prix_moyen"])
-        
-        if evolution_prix.empty:
-            st.info("Aucun prix moyen mensuel disponible pour cette ville.")
-        else:
-            fig_prix = px.bar(
-                evolution_prix,
-                x="periode",
-                y="prix_moyen",
-                color_discrete_sequence=["#2ECC71"],
-                labels={
-                    "periode": "Mois",
-                    "prix_moyen": "Prix moyen de vente (€)",
-                },
-            )
-            fig_prix.update_xaxes(dtick="M3", tickformat="%b<br>%Y", tickangle=-35)
-            fig_prix.update_yaxes(tickformat=",.0f", ticksuffix=" €")
-            fig_prix.update_layout(
-                height=450,
-                margin=dict(l=10, r=10, t=55, b=10),
-                showlegend=False,
-            )
-            st.plotly_chart(fig_prix, use_container_width=True)
-
-
-def afficher_achat():
-
-    # On récupère le type de bien et la ville sélectionnés dans la session Streamlit
-    type_local = st.session_state["type_local"]
-    city = st.session_state["city"]
-
-    # Filtre en fonction des sélections de l'utilisateur
-    categorie = {
-        "Tous": "Maison + appartement",
-    }.get(type_local, type_local)
-
-    df_filtre = df_analyse_cumulee[df_analyse_cumulee["categorie"] == categorie].copy()
-
-    if city == "Toutes les villes (Top 10)":
-        df_filtre = df_filtre[df_filtre["nom_commune"].isin(villes)]
-        titre = f"🏆 10 grandes villes ({categorie})"
-    else:
-        df_filtre = df_filtre[df_filtre["nom_commune"] == city]
-        titre = f"{city} ({categorie})"
-
-    st.title(titre)
-    st.caption("Période : juillet 2021 à juin 2026")
-
-    if df_filtre.empty:
-        st.info("Aucune donnée pour cette ville et ce type de bien.")
-        return
 
     # ---------------------------
-    # Affichage des 3 indicateurs
+    # Affichage de l'évolution mensuelle du nombre de ventes
     # ---------------------------
 
-    afficher_3_indicateurs(df_filtre, city)
-   
+    afficher_evolution_nb_ventes(evolution_complete, city, categorie)
+
     # ---------------------------
-    # Affichage de l'évolution mensuelle des indicateurs
+    # Affichage de l'évolution mensuelle des prix moyens des ventes
     # ---------------------------
 
-    st.subheader("Évolution du nombre de ventes")
-    evolution_categorie = df_evolution[df_evolution["categorie"] == categorie].copy()
-    afficher_evolution_indicateurs(evolution_categorie, city, categorie)
+    afficher_evolution_prix_moyen_ventes(evolution_complete, city, categorie)

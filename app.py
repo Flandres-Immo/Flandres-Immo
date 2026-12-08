@@ -157,16 +157,20 @@ page1, page2, page3, page4 = st.tabs([
 # vue
 # =====================================================
 with page1:
-    afficher_synthese()
+    pass
+    # afficher_synthese()
 
 with page2:
     afficher_achat()
 
 with page3:
-   afficher_locatif(prop_type)
+   pass
+#    afficher_locatif(prop_type)
 
 with page4:
-    afficher_revenus()
+    pass
+    # afficher_revenus()
+
 # # ==================== TAB 1: VUE D'ENSEMBLE ====================
 
 # with tab1:
