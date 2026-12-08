@@ -18,7 +18,7 @@ CREATE OR REPLACE VIEW nombre_ventes_appartement AS
         COUNT(*) AS nb_ventes_appartement
     FROM ventes
     WHERE type_local = 'Appartement';
-    
+
 -- Prix médian au m²
 CREATE OR REPLACE VIEW prix_median_m2 AS
 SELECT
@@ -27,16 +27,16 @@ SELECT
 FROM ventes;
 
 -- Prix médian au m² (maison)
-CREATE OR REPLACE VIEW prix_median_m2_maison AS
-    SELECT
-        MEDIAN(prix_m2) AS prix_median_m2_maison
-    FROM ventes
-    WHERE type_local = 'Maison';
+-- CREATE OR REPLACE VIEW prix_median_m2_maison AS
+--    SELECT
+--        MEDIAN(prix_m2) AS prix_median_m2_maison
+--    FROM ventes
+--    WHERE type_local = 'Maison';
 
 -- Prix médian au m² (appartement)
-CREATE OR REPLACE VIEW prix_median_m2_appartement AS
-    SELECT
-        MEDIAN(prix_m2) AS prix_median_m2_appartement
-    FROM ventes
-    WHERE type_local = 'Appartement';
+-- CREATE OR REPLACE VIEW prix_median_m2_appartement AS
+--     SELECT
+--         MEDIAN(prix_m2) AS prix_median_m2_appartement
+--     FROM ventes
+--     WHERE type_local = 'Appartement';
 
