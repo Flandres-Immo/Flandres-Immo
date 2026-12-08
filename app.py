@@ -78,7 +78,7 @@ def load_sample_data():
         {"ville": "Lyon", "lat": 45.7640, "lon": 4.8357, "prix_m2": 4890, "loyer_m2": 16.2, "ventes": 14200, "revenu_median": 25800},
         {"ville": "Bordeaux", "lat": 44.8378, "lon": -0.5792, "prix_m2": 4650, "loyer_m2": 15.8, "ventes": 10500, "revenu_median": 24900},
         {"ville": "Nantes", "lat": 47.2184, "lon": -1.5536, "prix_m2": 3980, "loyer_m2": 14.1, "ventes": 11200, "revenu_median": 24600},
-        {"ville": "Strasbourg", "lat": 48.5734, "lon": 7.7521, "prix_m2": 3820, "loyer_m2": 13.9, "ventes": 8400, "revenu_median": 23100},
+        {"ville": "Rennes", "lat": 48.5734, "lon": 7.7521, "prix_m2": 3820, "loyer_m2": 13.9, "ventes": 8400, "revenu_median": 23100},
         {"ville": "Lille", "lat": 50.6292, "lon": 3.0573, "prix_m2": 3690, "loyer_m2": 14.8, "ventes": 9100, "revenu_median": 22800},
         {"ville": "Montpellier", "lat": 43.6108, "lon": 3.8767, "prix_m2": 3640, "loyer_m2": 14.6, "ventes": 9600, "revenu_median": 21900},
         {"ville": "Toulouse", "lat": 43.6047, "lon": 1.4442, "prix_m2": 3580, "loyer_m2": 13.7, "ventes": 16400, "revenu_median": 24100},
@@ -98,28 +98,29 @@ df_cities = load_sample_data()
 # 3. SIDEBAR FILTERS (Matching Left Panel)
 # ---------------------------------------------------------
 with st.sidebar:
-    st.divider()
+    # st.divider()
     st.markdown(f"👤 **{st.user.name}**")
     st.caption(st.user.email)
     st.button("Se déconnecter", on_click=st.logout, width="stretch")
 
-    st.markdown("### 🏢 Observatoire Immobilier Top 10")
-    st.caption("ESPACE D'ANALYSE")
-    st.divider()
+    # st.markdown("### 🏢 Observatoire Immobilier Top 10")
+    # st.caption("ESPACE D'ANALYSE")
+    # st.divider()
 
-    st.markdown("**FILTRES GLOBAUX**")
+    # st.markdown("**FILTRES GLOBAUX**")
     city_options = ["Toutes les villes (Top 10)"] + df_cities["ville"].tolist()
-    selected_city = st.selectbox("Villes", city_options)
+    selected_city = st.selectbox("Villes", city_options, key="city")
 
-    prop_type = st.radio("Type de bien", ["Tous", "Appartement", "Maison"])
+    prop_type = st.radio("Type de bien", ["Tous", "Appartement", "Maison"], key="type_local")
 
-    rooms = st.multiselect(
-        "Nombre de pièces",
-        ["T1", "T2", "T3", "T4+"],
-        default=["T1", "T2", "T3", "T4+"]
-    )
+    # rooms = st.multiselect(
+    #     "Nombre de pièces",
+    #     ["T1", "T2", "T3", "T4+"],
+    #     default=["T1", "T2", "T3", "T4+"],
+    #     key="rooms"
+    # )
 
-    year_range = st.slider("Période d'analyse", 2019, 2025, (2019, 2025))
+    year_range = st.slider("Période d'analyse", 2019, 2025, (2019, 2025), key="year_range")
 
     st.divider()
     st.info("💡 **Un regard sur les métropoles**\n\nComparez prix, loyers et revenus sur les 10 plus grandes villes de France.")
@@ -131,15 +132,15 @@ df_filtered = df_cities if selected_city == "Toutes les villes (Top 10)" else df
 # ---------------------------------------------------------
 # 4. HEADER & TOP 4 KPI CARDS
 # ---------------------------------------------------------
-st.caption("MARCHÉ RÉSIDENTIEL / FRANCE")
+# st.caption("MARCHÉ RÉSIDENTIEL / FRANCE")
 st.title("Analyse du Marché Immobilier Résidentiel")
-st.markdown("Prix, loyers et pouvoir d'achat : une lecture croisée des 10 grandes villes françaises.")
+# st.markdown("Prix, loyers et pouvoir d'achat : une lecture croisée des 10 grandes villes françaises.")
 
-k1, k2, k3, k4 = st.columns(4)
-k1.metric("Prix médian au m²", f"{int(df_filtered['prix_m2'].median()):,} €/m²".replace(",", " "), "+2.1% vs 2024")
-k2.metric("Volume de ventes", f"{int(df_filtered['ventes'].sum()):,}".replace(",", " "), "-4.5% vs 2024")
-k3.metric("Loyer moyen au m²", f"{df_filtered['loyer_m2'].mean():.1f} €/m²", "+3.2% vs 2024")
-k4.metric("Années de revenus / 60m²", f"{df_filtered['annees_revenus_60m2'].mean():.1f} ans", "0.0 ans vs 2024", delta_color="off")
+# k1, k2, k3, k4 = st.columns(4)
+# k1.metric("Prix médian au m²", f"{int(df_filtered['prix_m2'].median()):,} €/m²".replace(",", " "), "+2.1% vs 2024")
+# k2.metric("Volume de ventes", f"{int(df_filtered['ventes'].sum()):,}".replace(",", " "), "-4.5% vs 2024")
+# k3.metric("Loyer moyen au m²", f"{df_filtered['loyer_m2'].mean():.1f} €/m²", "+3.2% vs 2024")
+# k4.metric("Années de revenus / 60m²", f"{df_filtered['annees_revenus_60m2'].mean():.1f} ans", "0.0 ans vs 2024", delta_color="off")
 
 st.write("")
 
@@ -162,7 +163,7 @@ with page2:
     afficher_achat()
 
 with page3:
-    afficher_locatif()
+   afficher_locatif(prop_type)
 
 with page4:
     afficher_revenus()
