@@ -97,19 +97,19 @@ def load_dashboard_data():
         WITH {MUTATIONS_CTE}
         SELECT
             COUNT(*) AS nombre_ventes,
-            COUNT(*) FILTER (WHERE nombre_types = 1 AND type_local_unique = 'Maison')
+            SUM(CASE WHEN nombre_types = 1 AND type_local_unique = 'Maison' THEN 1 ELSE 0 END)
                 AS nombre_ventes_maison,
-            COUNT(*) FILTER (WHERE nombre_types = 1 AND type_local_unique = 'Appartement')
+            SUM(CASE WHEN nombre_types = 1 AND type_local_unique = 'Appartement' THEN 1 ELSE 0 END)
                 AS nombre_ventes_appartement,
-            COUNT(*) FILTER (WHERE nombre_types > 1)
+            SUM(CASE WHEN nombre_types > 1 THEN 1 ELSE 0 END)
                 AS nombre_ventes_mixtes,
             MEDIAN(valeur_transaction / NULLIF(surface_totale, 0))
                 AS prix_median_m2,
-            MEDIAN(valeur_transaction / NULLIF(surface_totale, 0))
-                FILTER (WHERE nombre_types = 1 AND type_local_unique = 'Maison')
+            MEDIAN(CASE WHEN nombre_types = 1 AND type_local_unique = 'Maison'
+                        THEN valeur_transaction / NULLIF(surface_totale, 0) END)
                 AS prix_median_m2_maison,
-            MEDIAN(valeur_transaction / NULLIF(surface_totale, 0))
-                FILTER (WHERE nombre_types = 1 AND type_local_unique = 'Appartement')
+            MEDIAN(CASE WHEN nombre_types = 1 AND type_local_unique = 'Appartement'
+                        THEN valeur_transaction / NULLIF(surface_totale, 0) END)
                 AS prix_median_m2_appartement
         FROM mutations
     """).fetchone()
