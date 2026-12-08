@@ -1,0 +1,90 @@
+
+/* =================================
+   FLANDRES-IMMO - PALETTE DE COULEURS
+================================= */
+
+:root {
+    --vert-foret: #344C3D;
+    --vert-sauge: #DDE5D5;
+    --creme: #F5F1E8;
+    --beige: #EDE3D2;
+    --blanc: #FFFFFF;
+}
+
+/* Fond général de l'application */
+.stApp {
+    background-color: var(--creme);
+}
+
+/* Zone principale */
+[data-testid="stMain"] {
+    background-color: var(--creme);
+}
+
+/* Couleur des titres */
+h1, h2, h3 {
+    color: var(--vert-foret);
+}
+/* BARRE LATERALE */
+section[data-testid="stSidebar"] {
+    background-color: #EDE3D2;
+}
+/*=====================================================
+style KPI 
+=======================================================================*/
+/* CARTES KPI */
+div[data-testid="stMetric"] {
+    background-color: #DDE5D5;
+    padding: 18px;
+    border-radius: 15px;
+    border: 1px solid #DDE5D5;
+    box-shadow: none;
+}
+
+/* Alternance des couleurs */
+div[data-testid="stHorizontalBlock"] > div:nth-child(even)
+div[data-testid="stMetric"] {
+    background-color: #EDE3D2;
+    border-color: #EDE3D2;
+}
+
+/* Valeurs des indicateurs */
+div[data-testid="stMetricValue"] {
+    color: #344C3D;
+}
+/* ONGLETS DE NAVIGATION */
+/*.stTabs [data-baseweb="tab-list"] {
+    gap: 18px;
+    border-bottom: 1px solid #DDE5D5;
+}
+
+.stTabs [data-baseweb="tab"] {
+    color: #344C3D;
+    font-weight: 600;
+    border-radius: 8px 8px 0 0;
+} 
+
+/* =================================
+   FILTRES - STREAMLIT 1.67.0
+================================= */
+/* BOUTONS FLANDRES-IMMO */
+.stButton > button {
+    background-color: #526F5B !important;
+    color: #000000 !important;
+}
+
+/* Texte du bouton */
+.stButton > button p,
+.stButton > button div,
+.stButton > button span {
+    color: #000000 !important;
+    font-weight: 900 !important;
+}
+
+/* Survol */
+.stButton > button:hover {
+    background-color: #68856F !important;
+}
+/*==========================================================
+Titre 
+=======================================================================*/
