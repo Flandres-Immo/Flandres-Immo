@@ -44,9 +44,10 @@ con = get_connection()
 # =====================================
 # RÉCUPÉRATION DES ANALYSES (à travers les vues)
 # =====================================
-nb = con.execute( """
-    SELECT count(*) FROM ventes;
-""").df().values.item(0) 
+
+nombre_ventes = con.execute("""
+    SELECT * FROM volume_ventes;
+""").df().values.item(0)
 
  #nombre_ventes = con.execute("""
 #     #SELECT * FROM volume_ventes;
@@ -64,6 +65,9 @@ nb = con.execute( """
 #     SELECT * FROM evolution_ventes;
 # """).df()
 
+prix_median_m2_maison = con.execute("""
+    SELECT * FROM prix_median_m2_maison;
+""").df().values.item(0)
 
 
 # =====================================
@@ -87,9 +91,9 @@ with synthese:
     #     value=f"{nombre_ventes:,}".replace(",", " ")
     # )
 
-    # col1.metric("Total", nombre_ventes, delta_color="yellow")
-    # col2.metric("Ventes maisons", nombre_ventes_maisons, f"{nombre_ventes_maisons / nombre_ventes:.1%} du total", delta_color="green")
-    # col3.metric("Ventes appartements", nombre_ventes_appartements, f"{nombre_ventes_appartements / nombre_ventes:.1%} du total", delta_color="blue")
+    col1.metric("Total", nombre_ventes, delta_color="yellow")
+    col2.metric("Ventes maisons", nombre_ventes_maisons, f"{nombre_ventes_maisons / nombre_ventes:.1%} du total", delta_color="green")
+    col3.metric("Ventes appartements", nombre_ventes_appartements, f"{nombre_ventes_appartements / nombre_ventes:.1%} du total", delta_color="blue")
 
 
 with page1:
