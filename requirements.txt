@@ -8,6 +8,7 @@ debugpy==1.8.22
 duckdb==2.0.1
 executing==2.3.0
 fonttools==4.68.0
+httpx==0.29.0
 ipykernel==7.4.0
 ipython==9.19.1
 ipython_pygments_lexers==1.1.1
