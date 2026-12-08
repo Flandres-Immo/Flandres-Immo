@@ -163,12 +163,13 @@ with page2:
     afficher_achat(selected_city, prop_type, year_range)
 
 with page3:
-   pass
-#    afficher_locatif(prop_type)
+    afficher_locatif(prop_type)
 
 with page4:
-    pass
-    # afficher_revenus()
+    afficher_revenus(
+        ville_selectionnee=None if selected_city == city_options[0] else selected_city,
+        type_bien=prop_type,
+    )
 
 # # ==================== TAB 1: VUE D'ENSEMBLE ====================
 
