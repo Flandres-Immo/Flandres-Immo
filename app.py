@@ -127,7 +127,7 @@ with st.sidebar:
     st.caption("**SOURCES DE DONNÉES**\nDVF • Carte des loyers • INSEE Filosofi")
 
 # Filter data based on selection
-df_filtered = df_cities if selected_city == "Toutes les villes (Top 10)" else df_cities[df_cities["ville"] == selected_city]
+# df_filtered = df_cities if selected_city == "Toutes les villes (Top 10)" else df_cities[df_cities["ville"] == selected_city]
 
 # ---------------------------------------------------------
 # 4. HEADER & TOP 4 KPI CARDS
@@ -157,11 +157,10 @@ page1, page2, page3, page4 = st.tabs([
 # vue
 # =====================================================
 with page1:
-    pass
-    # afficher_synthese()
+    afficher_synthese()
 
 with page2:
-    afficher_achat()
+    afficher_achat(selected_city, prop_type, year_range)
 
 with page3:
    pass
