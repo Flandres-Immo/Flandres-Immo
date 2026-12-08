@@ -214,6 +214,7 @@ def compute_forecasts_and_backtest(df_hist: pd.DataFrame):
     summary_stats = {}
 
     BETA_VOLUME = 0.25  # 10% YoY volume shift -> 2.5% H2 price adjustment
+    
 
     for type_local in ["Maison", "Appartement"]:
         sub = df_hist[df_hist["type_local"] == type_local]

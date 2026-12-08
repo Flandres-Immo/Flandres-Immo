@@ -130,7 +130,7 @@ def afficher_evolution_nb_ventes(evolution_complete, city, categorie):
         "nombre_ventes": "Nombre de ventes",
         "nom_commune": "Ville",
     }
-    
+
     if city == "Toutes les villes (Top 10)":
 
         fig_line = px.line(
@@ -223,15 +223,72 @@ def afficher_evolution_prix_moyen_ventes(evolution_complete, city, categorie):
         st.plotly_chart(fig_prix, use_container_width=True)
 
 
-def afficher_achat():
+def afficher_evolution_prix_m2_ventes(evolution_complete, city, categorie):
+    '''
+        Affiche l'évolution du prix au m² pour une catégorie donnée et une ville donnée.
+    '''
+    st.subheader("Évolution du prix moyen au m²")
+    evolution_prix_m2 = evolution_complete.dropna(subset=["prix_m2_moyen"])
+
+    if evolution_prix_m2.empty:
+        st.info("Aucun prix au m² mensuel disponible pour cette sélection.")
+        return
+
+    labels = {
+        "periode": "Mois",
+        "prix_m2_moyen": "Prix moyen au m² (€/m²)",
+        "nom_commune": "Ville",
+    }
+
+    if city == "Toutes les villes (Top 10)":
+        fig_prix_m2 = px.line(
+            evolution_prix_m2,
+            x="periode",
+            y="prix_m2_moyen",
+            color="nom_commune",
+            markers=True,
+            color_discrete_sequence=px.colors.qualitative.Plotly,
+            labels=labels,
+        )
+        fig_prix_m2.update_xaxes(dtick="M3", tickformat="%b<br>%Y", tickangle=-35)
+        fig_prix_m2.update_yaxes(tickformat=",.0f", ticksuffix=" €/m²")
+        fig_prix_m2.update_layout(
+            height=450,
+            margin=dict(l=10, r=10, t=55, b=10),
+            legend_title_text="Ville",
+        )
+    else:
+        fig_prix_m2 = px.bar(
+            evolution_prix_m2,
+            x="periode",
+            y="prix_m2_moyen",
+            color_discrete_sequence=["#E67E22"],
+            labels=labels,
+        )
+        fig_prix_m2.update_xaxes(dtick="M3", tickformat="%b<br>%Y", tickangle=-35)
+        fig_prix_m2.update_yaxes(tickformat=",.0f", ticksuffix=" €/m²")
+        fig_prix_m2.update_layout(
+            height=450,
+            margin=dict(l=10, r=10, t=55, b=10),
+            showlegend=False,
+        )
+
+    st.plotly_chart(fig_prix_m2, use_container_width=True)
+
+
+def afficher_achat(city, type_local, year_range):
     '''
         Affiche les analyses de la page 2
 
+        Args:
+         - city (str): La ville sélectionnée par l'utilisateur.
+         - prop_type (str): Le type de bien sélectionné par l'utilisateur.
+         - year_range (tuple): La plage d'années sélectionnée par l'utilisateur.
     '''
 
     # On récupère le type de bien et la ville sélectionnés dans la session Streamlit
-    type_local = st.session_state["type_local"]
-    city = st.session_state["city"]
+    # type_local = st.session_state["type_local"]
+    # city = st.session_state["city"]
 
     # Filtre en fonction des sélections de l'utilisateur
     categorie = {"Tous": "Maison + appartement"}.get(type_local, type_local)
@@ -297,7 +354,15 @@ def afficher_achat():
     ).to_frame(index=False)
 
     evolution_complete = calendrier.merge(
-        evolution_villes[["periode", "nom_commune", "nombre_ventes", "prix_moyen"]],
+        evolution_villes[
+            [
+                "periode",
+                "nom_commune",
+                "nombre_ventes",
+                "prix_moyen",
+                "prix_m2_moyen",
+            ]
+        ],
         on=["periode", "nom_commune"],
         how="left",
     )
@@ -313,3 +378,9 @@ def afficher_achat():
     # ---------------------------
 
     afficher_evolution_prix_moyen_ventes(evolution_complete, city, categorie)
+
+    # ---------------------------
+    # Affichage de l'évolution mensuelle des prix moyens au m²
+    # ---------------------------
+
+    afficher_evolution_prix_m2_ventes(evolution_complete, city, categorie)
