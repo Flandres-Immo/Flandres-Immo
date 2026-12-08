@@ -20,7 +20,9 @@ df_analyse_cumulee = connector.execute("""
 # Extraction de l'analyses à partir des vues
 # pour l'affichage de l'évolution mensuelle des indicateurs
 df_evolution = connector.execute("""
-    SELECT periode, nom_commune, categorie, nombre_ventes, prix_moyen, prix_m2_moyen
+    SELECT periode, nom_commune, categorie, nombre_ventes, 
+           prix_moyen, prix_m2_moyen, surface_moyenne,
+           prix_median, prix_m2_median, surface_mediane
     FROM v_analyse_communes
     WHERE periode_type = 'Mois'
       AND periode IS NOT NULL
@@ -28,21 +30,43 @@ df_evolution = connector.execute("""
 """).df()
 
 
-def afficher_3_indicateurs(df, city):
+def afficher_3_indicateurs(df, city, statistique):
+    '''
+        Affiche les indicateurs selon la statistique choisie.
+    '''
+
     # La vue SQL est déjà agrégée par commune et catégorie pour la période cumulée.
     # Ne pas refaire de moyenne des prix à partir des lignes mensuelles.
+    colonnes_statistiques = {
+        "Moyenne": {
+            "prix": "prix_moyen",
+            "prix_m2": "prix_m2_moyen",
+            "surface": "surface_moyenne",
+            "adjectif_prix": "moyen",
+            "adjectif_surface": "moyenne",
+        },
+        "Médiane": {
+            "prix": "prix_median",
+            "prix_m2": "prix_m2_median",
+            "surface": "surface_mediane",
+            "adjectif_prix": "médian",
+            "adjectif_surface": "médiane",
+        },
+    }
+    colonnes = colonnes_statistiques[statistique]
     graphiques = [
-        ("Volume de ventes", "nombre_ventes", "#3498DB", ""),
-        ("Prix moyen de vente", "prix_moyen", "#2ECC71", " €"),
-        ("Prix moyen au m²", "prix_m2_moyen", "#E67E22", " €/m²"),
+        ("Volume de ventes", "nombre_ventes", "#3498DB", "", 0),
+        (f"Prix {colonnes['adjectif_prix']} de vente", colonnes["prix"], "#2ECC71", " €", 0),
+        (f"Prix {colonnes['adjectif_prix']} au m²", colonnes["prix_m2"], "#E67E22", " €/m²", 0),
+        (f"Surface {colonnes['adjectif_surface']}", colonnes["surface"], "#8E44AD", " m²", 1),
     ]
 
     if city == "Toutes les villes (Top 10)":
-        # Affichage des 3 indicateurs pour les 10 plus grandes villes
+        # Affichage des indicateurs pour les 10 plus grandes villes
         # Sous forme de graphiques en barres horizontales
-        colonnes = st.columns(3)
+        colonnes = st.columns(4)
 
-        for colonne, (titre_graphique, mesure, couleur, unite) in zip(colonnes, graphiques):
+        for colonne, (titre_graphique, mesure, couleur, unite, decimales) in zip(colonnes, graphiques):
             with colonne:
                 st.subheader(titre_graphique)
                 classement = (
@@ -64,7 +88,7 @@ def afficher_3_indicateurs(df, city):
                     color_discrete_sequence=[couleur],
                 )
                 fig.update_traces(
-                    texttemplate=f"%{{x:,.0f}}{unite}",
+                    texttemplate=f"%{{x:,.{decimales}f}}{unite}",
                     textposition="outside",
                     cliponaxis=False,
                 )
@@ -76,17 +100,17 @@ def afficher_3_indicateurs(df, city):
                 st.plotly_chart(fig, use_container_width=True)
 
     else:
-        # Affichage des 3 indicateurs pour une seule ville
+        # Affichage des indicateurs pour une seule ville
         # Sous forme de cartes
         valeur = df.iloc[0]
-        colonnes = st.columns(3)
+        colonnes = st.columns(4)
 
-        for colonne, (libelle, mesure, couleur, unite) in zip(colonnes, graphiques):
+        for colonne, (libelle, mesure, couleur, unite, decimales) in zip(colonnes, graphiques):
             nombre = valeur[mesure]
             affichage = (
                 "Non disponible"
                 if pd.isna(nombre)
-                else f"{nombre:,.0f}{unite}".replace(",", " ")
+                else f"{nombre:,.{decimales}f}{unite}".replace(",", " ")
             )
 
             with colonne:
@@ -169,22 +193,29 @@ def afficher_evolution_nb_ventes(evolution_complete, city, categorie):
         st.plotly_chart(fig, use_container_width=True)
 
 
-def afficher_evolution_prix_moyen_ventes(evolution_complete, city, categorie):
+def afficher_evolution_prix_ventes(
+    evolution_complete, city, categorie, statistique
+):
     '''
-        Affiche l'évolution du prix moyen des ventes pour une catégorie donnée et une ville donnée.
+        Affiche l'évolution du prix moyen ou médian des ventes.
     '''
-    
+
+    colonne_prix = "prix_moyen" if statistique == "Moyenne" else "prix_median"
+    adjectif_prix = "moyen" if statistique == "Moyenne" else "médian"
+    libelle_prix = f"prix {adjectif_prix} de vente"
+    st.subheader(f"Évolution du {libelle_prix}")
+
     if city == "Toutes les villes (Top 10)":
         fig_prix = px.line(
             evolution_complete,
             x="periode",
-            y="prix_moyen",
+            y=colonne_prix,
             color="nom_commune",
             markers=True,
             color_discrete_sequence=px.colors.qualitative.Plotly,
             labels={
                 "periode": "Mois",
-                "prix_moyen": "Prix moyen de vente (€)",
+                colonne_prix: f"Prix {adjectif_prix} de vente (€)",
                 "nom_commune": "Ville",
             },
         )
@@ -197,20 +228,20 @@ def afficher_evolution_prix_moyen_ventes(evolution_complete, city, categorie):
         )
         st.plotly_chart(fig_prix, use_container_width=True)
     else:
-        evolution_prix = evolution_complete.dropna(subset=["prix_moyen"])
+        evolution_prix = evolution_complete.dropna(subset=[colonne_prix])
 
         if evolution_prix.empty:
-            st.info("Aucun prix moyen mensuel disponible pour cette ville.")
+            st.info(f"Aucun prix {adjectif_prix} mensuel disponible pour cette ville.")
             return
 
         fig_prix = px.bar(
             evolution_prix,
             x="periode",
-            y="prix_moyen",
+            y=colonne_prix,
             color_discrete_sequence=["#2ECC71"],
             labels={
                 "periode": "Mois",
-                "prix_moyen": "Prix moyen de vente (€)",
+                colonne_prix: f"Prix {adjectif_prix} de vente (€)",
             },
         )
         fig_prix.update_xaxes(dtick="M3", tickformat="%b<br>%Y", tickangle=-35)
@@ -223,20 +254,26 @@ def afficher_evolution_prix_moyen_ventes(evolution_complete, city, categorie):
         st.plotly_chart(fig_prix, use_container_width=True)
 
 
-def afficher_evolution_prix_m2_ventes(evolution_complete, city, categorie):
+def afficher_evolution_prix_m2_ventes(
+    evolution_complete, city, categorie, statistique
+):
     '''
-        Affiche l'évolution du prix au m² pour une catégorie donnée et une ville donnée.
+        Affiche l'évolution du prix moyen ou médian au m².
     '''
-    st.subheader("Évolution du prix moyen au m²")
-    evolution_prix_m2 = evolution_complete.dropna(subset=["prix_m2_moyen"])
+    colonne_prix_m2 = (
+        "prix_m2_moyen" if statistique == "Moyenne" else "prix_m2_median"
+    )
+    adjectif_prix = "moyen" if statistique == "Moyenne" else "médian"
+    st.subheader(f"Évolution du prix {adjectif_prix} au m²")
+    evolution_prix_m2 = evolution_complete.dropna(subset=[colonne_prix_m2])
 
     if evolution_prix_m2.empty:
-        st.info("Aucun prix au m² mensuel disponible pour cette sélection.")
+        st.info(f"Aucun prix {adjectif_prix} au m² mensuel disponible pour cette sélection.")
         return
 
     labels = {
         "periode": "Mois",
-        "prix_m2_moyen": "Prix moyen au m² (€/m²)",
+        colonne_prix_m2: f"Prix {adjectif_prix} au m² (€/m²)",
         "nom_commune": "Ville",
     }
 
@@ -244,7 +281,7 @@ def afficher_evolution_prix_m2_ventes(evolution_complete, city, categorie):
         fig_prix_m2 = px.line(
             evolution_prix_m2,
             x="periode",
-            y="prix_m2_moyen",
+            y=colonne_prix_m2,
             color="nom_commune",
             markers=True,
             color_discrete_sequence=px.colors.qualitative.Plotly,
@@ -261,7 +298,7 @@ def afficher_evolution_prix_m2_ventes(evolution_complete, city, categorie):
         fig_prix_m2 = px.bar(
             evolution_prix_m2,
             x="periode",
-            y="prix_m2_moyen",
+            y=colonne_prix_m2,
             color_discrete_sequence=["#E67E22"],
             labels=labels,
         )
@@ -275,6 +312,11 @@ def afficher_evolution_prix_m2_ventes(evolution_complete, city, categorie):
 
     st.plotly_chart(fig_prix_m2, use_container_width=True)
 
+
+
+# ---------------------------
+#  Fonction principale
+# ---------------------------
 
 def afficher_achat(city, type_local, year_range):
     '''
@@ -303,6 +345,13 @@ def afficher_achat(city, type_local, year_range):
         titre = f"{city} ({categorie})"
 
     st.title(titre)
+    statistique = st.radio(
+        "",
+        ["Médiane", "Moyenne"],
+        horizontal=True,
+        key="statistique_prix_page2",
+        label_visibility="collapsed"
+    )
     st.caption("Période : juillet 2021 à juin 2026")
 
     if df_filtre.empty:
@@ -310,10 +359,10 @@ def afficher_achat(city, type_local, year_range):
         return
 
     # ---------------------------
-    # Affichage des 3 indicateurs
+    # Affichage des indicateurs de synthèse
     # ---------------------------
 
-    afficher_3_indicateurs(df_filtre, city)
+    afficher_3_indicateurs(df_filtre, city, statistique)
    
     # ---------------------------
     # On récupère les données mensuelles pour l'évolution des indicateurs  
@@ -360,7 +409,11 @@ def afficher_achat(city, type_local, year_range):
                 "nom_commune",
                 "nombre_ventes",
                 "prix_moyen",
+                "prix_median",
                 "prix_m2_moyen",
+                "prix_m2_median",
+                "surface_moyenne",
+                "surface_mediane",
             ]
         ],
         on=["periode", "nom_commune"],
@@ -374,13 +427,17 @@ def afficher_achat(city, type_local, year_range):
     afficher_evolution_nb_ventes(evolution_complete, city, categorie)
 
     # ---------------------------
-    # Affichage de l'évolution mensuelle des prix moyens des ventes
+    # Affichage de l'évolution mensuelle des prix des ventes
     # ---------------------------
 
-    afficher_evolution_prix_moyen_ventes(evolution_complete, city, categorie)
+    afficher_evolution_prix_ventes(
+        evolution_complete, city, categorie, statistique
+    )
 
     # ---------------------------
-    # Affichage de l'évolution mensuelle des prix moyens au m²
+    # Affichage de l'évolution mensuelle des prix au m²
     # ---------------------------
 
-    afficher_evolution_prix_m2_ventes(evolution_complete, city, categorie)
+    afficher_evolution_prix_m2_ventes(
+        evolution_complete, city, categorie, statistique
+    )
