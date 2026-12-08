@@ -32,23 +32,24 @@ df_evolution = connector.execute("""
 
 def afficher_3_indicateurs(df, city):
     '''
-        Affiche les 3 indicateurs pour une ville donnée ou pour les 10 plus grandes villes.
+        Affiche les indicateurs pour une ville donnée ou pour les 10 plus grandes villes.
     '''
 
     # La vue SQL est déjà agrégée par commune et catégorie pour la période cumulée.
     # Ne pas refaire de moyenne des prix à partir des lignes mensuelles.
     graphiques = [
-        ("Volume de ventes", "nombre_ventes", "#3498DB", ""),
-        ("Prix moyen de vente", "prix_moyen", "#2ECC71", " €"),
-        ("Prix moyen au m²", "prix_m2_moyen", "#E67E22", " €/m²"),
+        ("Volume de ventes", "nombre_ventes", "#3498DB", "", 0),
+        ("Prix moyen de vente", "prix_moyen", "#2ECC71", " €", 0),
+        ("Prix moyen au m²", "prix_m2_moyen", "#E67E22", " €/m²", 0),
+        ("Surface moyenne", "surface_moyenne", "#8E44AD", " m²", 1),
     ]
 
     if city == "Toutes les villes (Top 10)":
-        # Affichage des 3 indicateurs pour les 10 plus grandes villes
+        # Affichage des indicateurs pour les 10 plus grandes villes
         # Sous forme de graphiques en barres horizontales
-        colonnes = st.columns(3)
+        colonnes = st.columns(4)
 
-        for colonne, (titre_graphique, mesure, couleur, unite) in zip(colonnes, graphiques):
+        for colonne, (titre_graphique, mesure, couleur, unite, decimales) in zip(colonnes, graphiques):
             with colonne:
                 st.subheader(titre_graphique)
                 classement = (
@@ -70,7 +71,7 @@ def afficher_3_indicateurs(df, city):
                     color_discrete_sequence=[couleur],
                 )
                 fig.update_traces(
-                    texttemplate=f"%{{x:,.0f}}{unite}",
+                    texttemplate=f"%{{x:,.{decimales}f}}{unite}",
                     textposition="outside",
                     cliponaxis=False,
                 )
@@ -82,17 +83,17 @@ def afficher_3_indicateurs(df, city):
                 st.plotly_chart(fig, use_container_width=True)
 
     else:
-        # Affichage des 3 indicateurs pour une seule ville
+        # Affichage des indicateurs pour une seule ville
         # Sous forme de cartes
         valeur = df.iloc[0]
-        colonnes = st.columns(3)
+        colonnes = st.columns(4)
 
-        for colonne, (libelle, mesure, couleur, unite) in zip(colonnes, graphiques):
+        for colonne, (libelle, mesure, couleur, unite, decimales) in zip(colonnes, graphiques):
             nombre = valeur[mesure]
             affichage = (
                 "Non disponible"
                 if pd.isna(nombre)
-                else f"{nombre:,.0f}{unite}".replace(",", " ")
+                else f"{nombre:,.{decimales}f}{unite}".replace(",", " ")
             )
 
             with colonne:
