@@ -151,7 +151,7 @@ def afficher_locatif(prop_type: str):
     
     st.header("Carte des loyers moyens par département")
     # Lire le fichier GeoJSON local
-    chemin = Path(__file__).resolve().parents[1] / "data" / "departements.geojson"
+    chemin = Path(__file__).resolve().parents[1] / "Data" / "departements.geojson"
 
     with open(chemin, "r", encoding="utf-8") as fichier:
         geojson_departements = json.load(fichier)
@@ -455,7 +455,7 @@ def afficher_locatif(prop_type: str):
     # Charger le GeoJSON des communes
     chemin_communes = (
         Path(__file__).resolve().parents[1]
-        / "data"
+        / "Data"
         / "communes_59_62.geojson"
     )
 

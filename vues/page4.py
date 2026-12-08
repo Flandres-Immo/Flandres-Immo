@@ -1,10 +1,9 @@
-import duckdb
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from vues.accueil import get_connection
+from vues.accueil import ErreurTableAbsente, get_connection
 
 
 def _simuler_revenu_personnel(donnees, revenu_mensuel, duree_annees):
@@ -90,7 +89,7 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
             FROM taux_et_transactions_mensuels
             ORDER BY mois
         """).df()
-    except duckdb.CatalogException:
+    except ErreurTableAbsente:
         st.info("Pour créer la vue de la page 4, exécutez le script Analyse/script_analyses.py.")
     else:
         if type_bien != "Tous":
@@ -312,7 +311,7 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
     st.divider()
     try:
         con.execute("SELECT 1 FROM revenus_geographie_page4 LIMIT 0")
-    except duckdb.CatalogException:
+    except ErreurTableAbsente:
         st.info("Les graphiques de revenus et le simulateur seront disponibles après actualisation des vues de la page 4 dans DuckDB.")
         return
 
@@ -338,7 +337,7 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
             FROM prix_m2_et_revenus_par_commune AS ville
             ORDER BY ville.type_local, ville.code_commune
         """).df()
-    except duckdb.CatalogException:
+    except ErreurTableAbsente:
         st.info("Exécutez Analyse/script_analyses.py pour créer la vue des prix et des revenus.")
     else:
         st.caption(
@@ -425,7 +424,7 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
                 ) <= 20
                 ORDER BY type_local, ABS(ecart_pct) DESC, code_commune
             """, [type_bien, type_bien, ville_selectionnee, ville_selectionnee]).df()
-        except duckdb.CatalogException:
+        except ErreurTableAbsente:
             st.info("Exécutez Analyse/script_analyses.py pour créer le classement des écarts.")
         else:
             classement = ecarts if type_bien == "Tous" else ecarts.drop(columns="type_local")
@@ -472,7 +471,7 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
             FROM ecarts_prix_revenus_zoom_villes
             ORDER BY ville, type_local
         """).df()
-    except duckdb.CatalogException:
+    except ErreurTableAbsente:
         st.info("Exécutez Analyse/script_analyses.py pour créer la vue du zoom prix et revenus.")
     else:
         types_logement = ["Appartement", "Maison"] if type_bien == "Tous" else [type_bien]
@@ -553,7 +552,7 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
             FROM trajectoires_prix_revenu_fixe
             ORDER BY ville, code_commune, annee_debut
         """).df()
-    except duckdb.CatalogException:
+    except ErreurTableAbsente:
         st.info("Exécutez Analyse/script_analyses.py pour créer la vue des trajectoires.")
     else:
         donnees_type = _filtrer_biens(trajectoires, type_bien)
@@ -693,7 +692,7 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
             WHERE duree_annees = ?
             ORDER BY ville, mois
         """, [duree_emprunt]).df()
-    except (duckdb.CatalogException, duckdb.BinderException):
+    except ErreurTableAbsente:
         st.info("Exécutez Analyse/script_analyses.py pour actualiser la vue de capacité d’emprunt.")
     else:
         annees_emprunt = sorted(capacites["mois"].dt.year.unique().tolist())
@@ -724,7 +723,7 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
                 ORDER BY ville, territoire, type_local
             """, [f"{annee_surface}-{mois_surface:02d}-01", duree_emprunt,
                   type_bien, type_bien, ville_selectionnee, ville_selectionnee]).df()
-        except (duckdb.CatalogException, duckdb.BinderException):
+        except ErreurTableAbsente:
             st.info("Exécutez Analyse/script_analyses.py pour créer la vue des surfaces achetables.")
             return
         else:
