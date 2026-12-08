@@ -36,32 +36,15 @@ if not st.user.is_logged_in:
     st.stop()
 
 
-st.markdown("""
-<style>
-    /* Clean metric cards matching Figma borders & radius */
-    div[data-testid="stMetric"] {
-        background-color: #FFFFFF;
-        border: 1px solid #E2E8F0;
-        padding: 16px 20px;
-        border-radius: 10px;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
-    }
-    /* Style tabs to look clean and modern */
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 24px;
-        border-bottom: 1px solid #E2E8F0;
-    }
-    .stTabs [data-baseweb="tab"] {
-        height: 45px;
-        font-weight: 600;
-        color: #64748B;
-    }
-    .stTabs [aria-selected="true"] {
-        color: #1E3A8A !important;
-        border-bottom-color: #1E3A8A !important;
-    }
-</style>
-""", unsafe_allow_html=True)
+# Charger le fichier CSS externe
+def charger_css():
+    with open(".streamlit/assets/style.css", encoding="utf-8") as f:
+        st.markdown(
+            f"<style>{f.read()}</style>",
+            unsafe_allow_html=True
+        )
+
+charger_css()
 
 NAVY = "#1E3A8A"
 TEAL = "#0D9488"
