@@ -1,3 +1,4 @@
+from duckdb import df
 import numpy as np
 import pandas as pd
 import plotly.express as px
@@ -7,6 +8,8 @@ from vues.accueil import get_connection
 import json 
 from pathlib import Path
 from style.style_page3 import COULEURS_RENDEMENT ,styliser_top100
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 
 
 def afficher_locatif(prop_type: str):
@@ -15,24 +18,26 @@ def afficher_locatif(prop_type: str):
     # =========================================================
     # 1. PRIX ET LOYERS MOYENS
     # =========================================================
+   
+# Récupération des données
     df = con.execute("SELECT * FROM prix_moyenne").df()
 
-# Extraire le département depuis le code INSEE
-    df["code_commune"] = (df["code_commune"].astype(str).str.strip().str.zfill(5))
+# Nettoyage du code INSEE
+    df["code_commune"] = (
+    df["code_commune"].astype(str).str.strip().str.zfill(5))
 
     df["code_departement"] = df["code_commune"].str[:2]
 
-# Garder les 11 départements
+# Départements à analyser
     departements = [
     "06", "13", "31", "33", "34", "35",
-    "44", "59", "62", "75", "69"
-]
+    "44", "59", "62", "75", "69"]
 
     df = df[df["code_departement"].isin(departements)]
 
-# Regrouper les communes par département
+# Regroupement par département
     df_tableau = (
-       df.groupby("code_departement", as_index=False)
+    df.groupby("code_departement", as_index=False)
     .agg({
         "prix_moyen_maisons": "mean",
         "prix_moyen_appartements": "mean",
@@ -41,8 +46,104 @@ def afficher_locatif(prop_type: str):
     })
 )
 
-    st.dataframe(df_tableau, use_container_width=True)
+# Ordonner les départements
+    df_tableau["code_departement"] = pd.Categorical(
+    df_tableau["code_departement"],
+    categories=departements,
+    ordered=True
+)
 
+    df_tableau = df_tableau.sort_values("code_departement")
+
+# Titre
+    st.subheader("Évolution des prix de vente et des loyers par département")
+    fig = make_subplots(specs=[[{"secondary_y": True}]])
+
+    x = df_tableau["code_departement"].astype(str)
+
+    # Prix des maisons
+    fig.add_trace(
+        go.Scatter(
+            x=x,
+            y=df_tableau["prix_moyen_maisons"],
+            mode="lines+markers",
+            name="Prix maisons",
+            line=dict(color="#2563EB", width=3)
+        ),
+        secondary_y=False
+    )
+
+    # Prix des appartements
+    fig.add_trace(
+        go.Scatter(
+            x=x,
+            y=df_tableau["prix_moyen_appartements"],
+            mode="lines+markers",
+            name="Prix appartements",
+            line=dict(color="#F59E0B", width=3)
+        ),
+        secondary_y=False
+    )
+
+    # Loyers des maisons
+    fig.add_trace(
+        go.Scatter(
+            x=x,
+            y=df_tableau["loyer_moyen_maisons"],
+            mode="lines+markers",
+            name="Loyer maisons",
+            line=dict(color="#059669", width=3)
+        ),
+        secondary_y=True
+    )
+
+    # Loyers des appartements
+    fig.add_trace(
+        go.Scatter(
+            x=x,
+            y=df_tableau["loyer_moyen_appartements"],
+            mode="lines+markers",
+            name="Loyer appartements",
+            line=dict(color="#8B5CF6", width=3)
+        ),
+        secondary_y=True
+    )
+
+    # Mise en forme
+    fig.update_layout(
+        height=600,
+        template="plotly_white",
+        hovermode="x unified",
+        legend=dict(
+            orientation="h",
+            yanchor="top",
+            y=-0.20,
+            xanchor="center",
+            x=0.5
+        ),
+        margin=dict(l=60, r=60, t=40, b=100)
+    )
+
+    fig.update_xaxes(
+        title_text="Département",
+        type="category"
+    )
+
+    fig.update_yaxes(
+        title_text="Prix de vente (€ / m²)",
+        secondary_y=False
+    )
+
+    fig.update_yaxes(
+        title_text="Loyer (€ / m² / mois)",
+        secondary_y=True
+    )
+
+    st.plotly_chart(fig, use_container_width=True,key="evolution_prix_loyers")
+    st.expander("📊 Analyse" 
+                ).write("Cette analyse compare les prix moyens de vente et les loyers des maisons " 
+                "et des appartements dans les 11 départements.Elle permet " 
+                "d'identifier les différences entre les marchés immobiliers et locatifs selon les territoires.")
     # =========================================================
     # 2. CARTE DES PRIX MOYENS PAR DEPARTEMENT
     # =========================================================
@@ -340,6 +441,10 @@ def afficher_locatif(prop_type: str):
             fig_appartements,
             use_container_width=True
         )
+    with st.expander("📊 Voir l'analyse du graphique"):
+     st.write(""" 
+    Ce graphique permet de comparer les prix immobiliers et les rendements locatifs des communes du Nord et du Pas-de-Calais. Les communes situées en haut à gauche sont particulièrement intéressantes : leurs prix sont plus faibles et leur rendement locatif est plus élevé. Elles peuvent représenter des possibilités d'investissement intéressantes, sous réserve de vérifier le nombre de ventes.
+    """)    
     # # =========================================================
     # # 3. CARTE INTERACTIVE DES COMMUNES (59 ET 62)
     # # =========================================================
@@ -631,3 +736,49 @@ def afficher_locatif(prop_type: str):
      use_container_width=True,
      key="download_appartements")
 
+#=========================================================================================================================
+#graphe 
+#======================================================================================
+
+
+# Comparaison Top 10 maisons / appartements
+
+    maisons = df_maisons_top100.head(10)
+    appartements = df_appartements_top100.head(10)
+
+    comparaison = pd.concat([
+    maisons.assign(Type="Maisons"),
+    appartements.assign(Type="Appartements")])
+
+    comparaison["Commune - Département"] = (
+    comparaison["Commune"] + " (" + comparaison["Département"] + ")")
+
+    fig = px.bar(
+    comparaison,
+    x="Commune - Département",
+    y="Rendement (%)",
+    color="Type",
+    barmode="group",
+    text_auto=".1f",
+    color_discrete_map={
+        "Maisons": "#2563EB",
+        "Appartements": "#F59E0B"
+    },
+    title="Comparaison du rendement locatif : maisons vs appartements")
+
+    fig.update_layout(
+    template="plotly_white",
+    height=550,
+    xaxis_title="Communes",
+    yaxis_title="Rendement locatif (%)",
+    xaxis_tickangle=-40)
+
+    st.plotly_chart(
+    fig,
+    use_container_width=True,
+    key="comparaison_top10")
+    st.expander("📊 Analyse" 
+                    ).write("Les 10 communes les plus rentables montrent que le Pas-de-Calais "
+    "offre des rendements locatifs plus élevés que le Nord. "
+    "Il représente donc une piste intéressante pour investir, "
+    "avec des rendements pouvant atteindre 26,7 % pour les appartements.")

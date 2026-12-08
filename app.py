@@ -142,8 +142,9 @@ page1, page2, page3, page4 = st.tabs([
 with page1:
     afficher_synthese()
 
-with page2:
-    afficher_achat()
+#with page2:
+   # afficher_achat()
+pass    
 
 with page3:
    afficher_locatif(prop_type)
