@@ -148,6 +148,38 @@ FROM prix_mensuels_villes AS p
 LEFT JOIN taux_et_transactions_mensuels AS t ON p.mois = t.mois;
 
 -- Revenus Filosofi 2021 et ventes DVF de juillet 2021 à juin 2022.
+-- Rattachement des arrondissements, sans modifier les codes des autres communes.
+CREATE OR REPLACE VIEW rattachement_villes_page4 AS
+SELECT z.ville, z.code_ville, a.code_arrondissement
+FROM (VALUES ('Paris', 75056, 75101, 75120),
+             ('Lyon', 69123, 69381, 69389),
+             ('Marseille', 13055, 13201, 13216))
+     AS z(ville, code_ville, premier_code, dernier_code)
+CROSS JOIN LATERAL range(z.premier_code, z.dernier_code + 1) AS a(code_arrondissement);
+
+CREATE OR REPLACE VIEW ventes_geographie_page4 AS
+SELECT v.* REPLACE (
+    COALESCE(a.code_ville, v.code_commune) AS code_commune,
+    COALESCE(a.ville, v.nom_commune) AS nom_commune
+)
+FROM ventes AS v
+LEFT JOIN rattachement_villes_page4 AS a ON a.code_arrondissement = v.code_commune;
+
+-- Pour les trois villes regroup?es, la m?diane de r?f?rence est la moyenne des m?dianes d'arrondissement.
+CREATE OR REPLACE VIEW revenus_geographie_page4 AS
+SELECT r.Code_INSEE, r.Nom_Commune, r.Mediane
+FROM revenus AS r
+WHERE NOT EXISTS (
+    SELECT 1 FROM rattachement_villes_page4 AS a
+    WHERE r.Code_INSEE IN (a.code_arrondissement, a.code_ville)
+)
+UNION ALL
+SELECT a.code_ville, a.ville, AVG(r.Mediane)
+FROM rattachement_villes_page4 AS a
+JOIN revenus AS r ON r.Code_INSEE = a.code_arrondissement
+WHERE r.Mediane > 0
+GROUP BY a.code_ville, a.ville;
+
 CREATE OR REPLACE VIEW prix_m2_et_revenus_par_commune AS
 WITH mutations_une_ligne AS (
     SELECT id_mutation
@@ -164,9 +196,9 @@ SELECT
     r.Mediane AS revenu_median,
     ROUND(AVG(v.valeur_fonciere / v.surface_reelle_bati), 2) AS prix_moyen_m2,
     COUNT(*) AS nb_ventes_utilisables
-FROM ventes AS v
+FROM ventes_geographie_page4 AS v
 JOIN mutations_une_ligne USING (id_mutation)
-JOIN revenus AS r ON v.code_commune = r.Code_INSEE
+JOIN revenus_geographie_page4 AS r ON v.code_commune = r.Code_INSEE
 WHERE v.nature_mutation = 'Vente'
   AND v.type_local IN ('Maison', 'Appartement')
   AND v.date_mutation >= DATE '2021-07-01'
@@ -201,27 +233,11 @@ SELECT
     100 * (prix_moyen_m2 / prix_estime_m2 - 1) AS ecart_pct
 FROM estimations;
 
--- Zoom des dix villes, avec les arrondissements pour Paris, Lyon et Marseille.
+-- Zoom des dix villes, regroup?es ? l??chelle de la commune.
 CREATE OR REPLACE VIEW ecarts_prix_revenus_zoom_villes AS
-SELECT
-    *,
-    CASE
-        WHEN code_commune BETWEEN 75101 AND 75120 THEN 'Paris'
-        WHEN code_commune BETWEEN 69381 AND 69389 THEN 'Lyon'
-        WHEN code_commune BETWEEN 13201 AND 13216 THEN 'Marseille'
-        ELSE commune
-    END AS ville,
-    CASE
-        WHEN code_commune BETWEEN 75101 AND 75120
-          OR code_commune BETWEEN 69381 AND 69389
-          OR code_commune BETWEEN 13201 AND 13216 THEN 'Arrondissement'
-        ELSE 'Commune'
-    END AS niveau
+SELECT *, commune AS ville, 'Commune' AS niveau
 FROM ecarts_prix_revenus_par_commune
-WHERE code_commune BETWEEN 75101 AND 75120
-   OR code_commune BETWEEN 69381 AND 69389
-   OR code_commune BETWEEN 13201 AND 13216
-   OR code_commune IN (33063, 59350, 34172, 44109, 6088, 35238, 31555);
+WHERE code_commune IN (75056, 69123, 13055, 33063, 59350, 34172, 44109, 6088, 35238, 31555);
 
 -- Prix au m2 rapporte au revenu median 2021, sur cinq periodes completes.
 CREATE OR REPLACE VIEW prix_m2_annuels_par_territoire AS
@@ -234,12 +250,7 @@ WITH mutations_une_ligne AS (
 ),
 prix_par_periode AS (
     SELECT
-        CASE
-            WHEN v.code_commune BETWEEN 75101 AND 75120 THEN 'Paris'
-            WHEN v.code_commune BETWEEN 69381 AND 69389 THEN 'Lyon'
-            WHEN v.code_commune BETWEEN 13201 AND 13216 THEN 'Marseille'
-            ELSE r.Nom_Commune
-        END AS ville,
+        r.Nom_Commune AS ville,
         v.code_commune,
         r.Nom_Commune AS territoire,
         v.type_local,
@@ -247,15 +258,10 @@ prix_par_periode AS (
         r.Mediane AS revenu_median_2021,
         AVG(v.valeur_fonciere / v.surface_reelle_bati) AS prix_moyen_m2,
         COUNT(*) AS nb_ventes
-    FROM ventes AS v
+    FROM ventes_geographie_page4 AS v
     JOIN mutations_une_ligne USING (id_mutation)
-    JOIN revenus AS r ON v.code_commune = r.Code_INSEE
-    WHERE (
-        v.code_commune BETWEEN 75101 AND 75120
-        OR v.code_commune BETWEEN 69381 AND 69389
-        OR v.code_commune BETWEEN 13201 AND 13216
-        OR v.code_commune IN (33063, 59350, 34172, 44109, 6088, 35238, 31555)
-    )
+    JOIN revenus_geographie_page4 AS r ON v.code_commune = r.Code_INSEE
+    WHERE v.code_commune IN (75056, 69123, 13055, 33063, 59350, 34172, 44109, 6088, 35238, 31555)
       AND v.nature_mutation = 'Vente'
       AND v.type_local IN ('Maison', 'Appartement')
       AND v.date_mutation >= DATE '2021-07-01'
@@ -303,22 +309,12 @@ taux_par_periode AS (
 ),
 territoires AS (
     SELECT
-        CASE
-            WHEN Code_INSEE BETWEEN 75101 AND 75120 THEN 'Paris'
-            WHEN Code_INSEE BETWEEN 69381 AND 69389 THEN 'Lyon'
-            WHEN Code_INSEE BETWEEN 13201 AND 13216 THEN 'Marseille'
-            ELSE Nom_Commune
-        END AS ville,
+        Nom_Commune AS ville,
         Code_INSEE AS code_commune,
         Nom_Commune AS territoire,
         Mediane AS revenu_median_2021
-    FROM revenus
-    WHERE (
-        Code_INSEE BETWEEN 75101 AND 75120
-        OR Code_INSEE BETWEEN 69381 AND 69389
-        OR Code_INSEE BETWEEN 13201 AND 13216
-        OR Code_INSEE IN (33063, 59350, 34172, 44109, 6088, 35238, 31555)
-    )
+    FROM revenus_geographie_page4
+    WHERE Code_INSEE IN (75056, 69123, 13055, 33063, 59350, 34172, 44109, 6088, 35238, 31555)
       AND Mediane > 0
 ),
 conditions_emprunt AS (
@@ -369,12 +365,7 @@ WITH mutations_une_ligne AS (
 ),
 prix_par_periode AS (
     SELECT
-        CASE
-            WHEN v.code_commune BETWEEN 75101 AND 75120 THEN 'Paris'
-            WHEN v.code_commune BETWEEN 69381 AND 69389 THEN 'Lyon'
-            WHEN v.code_commune BETWEEN 13201 AND 13216 THEN 'Marseille'
-            ELSE r.Nom_Commune
-        END AS ville,
+        r.Nom_Commune AS ville,
         v.code_commune,
         r.Nom_Commune AS territoire,
         v.type_local,
@@ -382,15 +373,10 @@ prix_par_periode AS (
         r.Mediane AS revenu_median_2021,
         AVG(v.valeur_fonciere / v.surface_reelle_bati) AS prix_moyen_m2,
         COUNT(*) AS nb_ventes
-    FROM ventes AS v
+    FROM ventes_geographie_page4 AS v
     JOIN mutations_une_ligne USING (id_mutation)
-    JOIN revenus AS r ON v.code_commune = r.Code_INSEE
-    WHERE (
-        v.code_commune BETWEEN 75101 AND 75120
-        OR v.code_commune BETWEEN 69381 AND 69389
-        OR v.code_commune BETWEEN 13201 AND 13216
-        OR v.code_commune IN (33063, 59350, 34172, 44109, 6088, 35238, 31555)
-    )
+    JOIN revenus_geographie_page4 AS r ON v.code_commune = r.Code_INSEE
+    WHERE v.code_commune IN (75056, 69123, 13055, 33063, 59350, 34172, 44109, 6088, 35238, 31555)
       AND v.nature_mutation = 'Vente'
       AND v.type_local IN ('Maison', 'Appartement')
       AND v.date_mutation >= DATE '2021-07-01'
@@ -415,22 +401,12 @@ WITH taux_mensuels AS (
 ),
 territoires AS (
     SELECT
-        CASE
-            WHEN Code_INSEE BETWEEN 75101 AND 75120 THEN 'Paris'
-            WHEN Code_INSEE BETWEEN 69381 AND 69389 THEN 'Lyon'
-            WHEN Code_INSEE BETWEEN 13201 AND 13216 THEN 'Marseille'
-            ELSE Nom_Commune
-        END AS ville,
+        Nom_Commune AS ville,
         Code_INSEE AS code_commune,
         Nom_Commune AS territoire,
         Mediane AS revenu_median_2021
-    FROM revenus
-    WHERE (
-        Code_INSEE BETWEEN 75101 AND 75120
-        OR Code_INSEE BETWEEN 69381 AND 69389
-        OR Code_INSEE BETWEEN 13201 AND 13216
-        OR Code_INSEE IN (33063, 59350, 34172, 44109, 6088, 35238, 31555)
-    )
+    FROM revenus_geographie_page4
+    WHERE Code_INSEE IN (75056, 69123, 13055, 33063, 59350, 34172, 44109, 6088, 35238, 31555)
       AND Mediane > 0
 ),
 conditions_emprunt AS (

@@ -149,4 +149,7 @@ with page3:
    afficher_locatif(prop_type)
 
 with page4:
-    afficher_revenus()
+    afficher_revenus(
+        ville_selectionnee=None if selected_city == city_options[0] else selected_city,
+        type_bien=prop_type,
+    )
