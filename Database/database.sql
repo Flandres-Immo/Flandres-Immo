@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS Indicateurs_loyers_appartement_3_pieces_ou_plus (
     EPCI INTEGER,
     DEP INTEGER,
     REG INTEGER,
-    loypredm2 FLOAT,
+    loypredm2 FLOAT,    
     lwr_IPm2 FLOAT,
     upr_IPm2 FLOAT,
     TYPPRED VARCHAR,
@@ -86,9 +86,9 @@ CREATE TABLE IF NOT EXISTS ventes (
     type_local VARCHAR NOT NULL,
     surface_reelle_bati INTEGER,
     nombre_pieces_principales INTEGER,
-    surface_terrain INTEGER,
-  FOREIGN KEY (code_commune)
-     REFERENCES communes(code_insee)
+    surface_terrain INTEGER
+--    FOREIGN KEY (code_commune)
+--        REFERENCES communes(code_insee)
 );
 
 
