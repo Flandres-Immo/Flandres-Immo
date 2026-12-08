@@ -86,9 +86,9 @@ CREATE TABLE IF NOT EXISTS ventes (
     type_local VARCHAR NOT NULL,
     surface_reelle_bati INTEGER,
     nombre_pieces_principales INTEGER,
-    surface_terrain INTEGER,
-  FOREIGN KEY (code_commune)
-     REFERENCES communes(code_insee)
+    surface_terrain INTEGER
+--    FOREIGN KEY (code_commune)
+--        REFERENCES communes(code_insee)
 );
 
 
