@@ -2,7 +2,6 @@
 import os
 import sys
 import signal
-import duckdb
 import numpy as np
 import pandas as pd
 
@@ -10,11 +9,9 @@ import plotly.express as px
 from pathlib import Path
 import streamlit as st
 import base64
+from vues.accueil import get_connection
+from vues.page4 import afficher_revenus
 
-
-# Database folder
-PATH_FOLDER_DB = "Database/"
-DUCK_DB_FILE = "dashboard.duckdb"
 
 # Analyse folder
 PATH_FOLDER_ANALYSE = "Analyse/"
@@ -34,7 +31,6 @@ st.set_page_config(
 
 # Chemin vers la base de données
 BASE_DIR = Path(__file__).resolve().parent
-# DB_PATH = BASE_DIR / "Database" / "dashboard.duckdb"
 
 
 
@@ -42,20 +38,16 @@ BASE_DIR = Path(__file__).resolve().parent
 # CONNEXION À DUCKDB
 # =====================================
 
-@st.cache_resource
-def get_connection():
-    return duckdb.connect(PATH_FOLDER_DB + DUCK_DB_FILE)
-    # return duckdb.connect(str(DB_PATH), read_only=True)
-
 con = get_connection()
 
 
 # =====================================
 # RÉCUPÉRATION DES ANALYSES (à travers les vues)
 # =====================================
-nb = con.execute( """
-    SELECT count(*) FROM ventes;
-""").df().values.item(0) 
+
+nombre_ventes = con.execute("""
+    SELECT * FROM volume_ventes;
+""").df().values.item(0)
 
  #nombre_ventes = con.execute("""
 #     #SELECT * FROM volume_ventes;
@@ -73,6 +65,10 @@ nb = con.execute( """
 #     SELECT * FROM evolution_ventes;
 # """).df()
 
+prix_median_m2_maison = con.execute("""
+    SELECT * FROM prix_median_m2_maison;
+""").df().values.item(0)
+
 
 # =====================================
 # AFFICHAGE
@@ -84,7 +80,7 @@ st.title("Ventes imobilières")
 st.subheader("Données des ventes immobilières")
 
 
-synthese, page2, page3, page4 = st.tabs(["📊 Synthèse", "🔍 page2", "🎯 page3", "⏱️ page4"], on_change="rerun")
+synthese, page1, page2, page3, page4 = st.tabs(["Synthèse", "📊 page1", "🔍 page2", "🎯 page3", "⏱️ page4"], on_change="rerun")
 
 with synthese:
     col1, col2, col3 = st.columns(3)
@@ -95,13 +91,14 @@ with synthese:
     #     value=f"{nombre_ventes:,}".replace(",", " ")
     # )
 
-    # col1.metric("Total", nombre_ventes, delta_color="yellow")
-    # col2.metric("Ventes maisons", nombre_ventes_maisons, f"{nombre_ventes_maisons / nombre_ventes:.1%} du total", delta_color="green")
-    # col3.metric("Ventes appartements", nombre_ventes_appartements, f"{nombre_ventes_appartements / nombre_ventes:.1%} du total", delta_color="blue")
+    col1.metric("Total", nombre_ventes, delta_color="yellow")
+    col2.metric("Ventes maisons", nombre_ventes_maisons, f"{nombre_ventes_maisons / nombre_ventes:.1%} du total", delta_color="green")
+    col3.metric("Ventes appartements", nombre_ventes_appartements, f"{nombre_ventes_appartements / nombre_ventes:.1%} du total", delta_color="blue")
 
 
-    # # Evolution
-    # df_evolution = df_evolution.sort_values("mois")
+with page1:
+    # Evolution
+    df_evolution = df_evolution.sort_values("mois")
 
     # fig = px.bar(
     #     df_evolution,
@@ -124,3 +121,6 @@ with synthese:
     # )
 
     # st.plotly_chart(fig, use_container_width=True)
+
+with page4:
+    afficher_revenus()
