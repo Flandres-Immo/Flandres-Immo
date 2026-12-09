@@ -14,6 +14,7 @@ WITH base AS (
             WHEN nom_commune LIKE 'Marseille%' THEN 'Marseille'
             ELSE nom_commune
         END AS nom_commune,
+        code_departement,
         type_local,
         valeur_fonciere,
         surface_reelle_bati
@@ -44,6 +45,7 @@ SELECT
     periode_type,
     periode,
     nom_commune,
+    code_departement,
     categorie,
     COUNT(DISTINCT id_mutation) AS nombre_ventes,
     ROUND(AVG(valeur_fonciere), 2) AS prix_moyen,
@@ -76,6 +78,7 @@ SELECT
         FILTER (WHERE surface_reelle_bati > 0)::NUMERIC, 
         2
     ) AS surface_mediane
+
 FROM categories
 GROUP BY
-    periode_type, periode, nom_commune, categorie;
+    periode_type, periode, nom_commune, code_departement, categorie;
