@@ -86,7 +86,7 @@ def afficher_4_indicateurs(df, city, statistique):
         (f"Surface {colonnes['adjectif_surface']}", colonnes["surface"], "#8E44AD", " m²", 1),
     ]
 
-    if city == "Toutes les villes (Top 10)":
+    if city == "Les 10 plus grandes villes":
         # Affichage des indicateurs pour les 10 plus grandes villes
         # Sous forme de graphiques en barres horizontales
         colonnes = st.columns(4)
@@ -207,7 +207,7 @@ def afficher_evolution_nb_ventes(evolution_complete, city, categorie):
         "nom_commune": "Ville",
     }
 
-    if city == "Toutes les villes (Top 10)":
+    if city == "Les 10 plus grandes villes":
 
         fig_line = px.line(
             evolution_complete,
@@ -257,7 +257,7 @@ def afficher_evolution_prix_ventes(
     libelle_prix = f"prix {adjectif_prix} de vente"
     st.subheader(f"Évolution du {libelle_prix}")
 
-    if city == "Toutes les villes (Top 10)":
+    if city == "Les 10 plus grandes villes":
         fig_prix = px.line(
             evolution_complete,
             x="periode",
@@ -329,7 +329,7 @@ def afficher_evolution_prix_m2_ventes(
         "nom_commune": "Ville",
     }
 
-    if city == "Toutes les villes (Top 10)":
+    if city == "Les 10 plus grandes villes":
         fig_prix_m2 = px.line(
             evolution_prix_m2,
             x="periode",
@@ -366,7 +366,6 @@ def afficher_evolution_prix_m2_ventes(
 
 
 def afficher_carte_ventes(df):
-    assert False
     st.subheader("Ventes et prix médians au m² par ville")
     st.caption(
         "Le rayon des cercles représente le volume de ventes; "
@@ -448,6 +447,7 @@ def afficher_carte_ventes(df):
         },
     )
     st.pydeck_chart(carte, use_container_width=True, height=600)
+
 
 def _centroide_geojson(geometry):
     if geometry["type"] == "Polygon":
@@ -877,7 +877,8 @@ def afficher_achat(city, type_local, year_range):
     df_filtre = df_analyse_cumulee[df_analyse_cumulee["categorie"] == categorie].copy()
     df_filtre_grosses_villes = df_filtre[df_filtre.nombre_ventes > 50].copy()
 
-    if city == "Toutes les villes (Top 10)":
+    if city in  ["11 départements", "Les 10 plus grandes villes"]:
+        city = "Les 10 plus grandes villes"
         df_filtre = df_filtre[df_filtre["nom_commune"].isin(villes)]
         titre = f"🏆 10 grandes villes ({categorie})"
     else:
@@ -916,7 +917,7 @@ def afficher_achat(city, type_local, year_range):
     evolution_categorie["periode"] = pd.to_datetime(evolution_categorie["periode"])
     evolution_categorie = evolution_categorie.dropna(subset=["periode"])
 
-    if city == "Toutes les villes (Top 10)":
+    if city == "Les 10 plus grandes villes":
         villes_selectionnees = villes
         evolution_villes = evolution_categorie[
             evolution_categorie["nom_commune"].isin(villes_selectionnees)
@@ -978,25 +979,23 @@ def afficher_achat(city, type_local, year_range):
 
     afficher_evolution_prix_m2_ventes(evolution_complete, city, categorie, statistique)
 
-    # ---------------------------
-    # Affichage de la carte des villes
-    # ---------------------------
 
-    if city == "Toutes les villes (Top 10)":
-        # afficher_carte_ventes(df_filtre)
+    if city == "Les 10 plus grandes villes":
+
+        # ---------------------------
+        # Affichage de la carte des villes
+        # ---------------------------
+
         afficher_carte_ventes_geojson(df_filtre_grosses_villes)
 
-    # ---------------------------
-    # Affichage des prix médians au m² en fonction de la surface
-    # ---------------------------
+        # ---------------------------
+        # Affichage des prix médians au m² en fonction de la surface
+        # ---------------------------
 
-    if city == "Toutes les villes (Top 10)":
         afficher_prix_en_fonction_surface(df_filtre_grosses_villes, statistique)
 
-    # ---------------------------
-    # Top 10 - Flop 10
-    # ---------------------------
+        # ---------------------------
+        # Top 10 - Flop 10
+        # ---------------------------
 
-    if city == "Toutes les villes (Top 10)":
-        # afficher_carte_ventes(df_filtre)
         afficher_top10_flop10(df_filtre_grosses_villes, statistique)
