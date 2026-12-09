@@ -10,7 +10,6 @@
     --beige: #EDE3D2;
     --blanc: #FFFFFF;
 }
-
 /* Fond général de l'application */
 .stApp {
     background-color: var(--creme);
@@ -147,28 +146,4 @@ header[data-testid="stHeader"] {
     font-size: 15px;
     margin: 3px 0;
 }
-/*===========================================================================================================================*/
 
-/* Radio Streamlit - Flandres-Immo */
-
-/* Cercle extérieur */
-div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {
-    border: 2px solid #344C3D !important;
-    background-color: transparent !important;
-}
-
-/* Point intérieur sélectionné */
-div[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) > div:first-child > div {
-    background-color: #344C3D !important;
-}
-
-/* Couleur du texte */
-div[data-testid="stRadio"] label {
-    color: #344C3D !important;
-}
-
-/* Couleur du focus */
-div[data-testid="stRadio"] label:focus-within > div:first-child {
-    border-color: #68856F !important;
-    box-shadow: 0 0 0 2px #DDE5D5 !important;
-}

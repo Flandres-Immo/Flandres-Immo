@@ -50,17 +50,6 @@ charger_css()
 NAVY = "#1E3A8A"
 TEAL = "#0D9488"
 SLATE = "#64748B"
-# style_hide_streamlit = \
-#     """
-#     <style>
-#     MainMenu { visibility: hidden; }
-#     footer { visibility: hidden; }
-#     header { visibility: hidden; }
-#     body { background-color: linen; }
-#     { color: red; text-align: center; margin-left: 40px; mergin-top : -100px  }
-#     </style>
-#     """
-# st.markdown(style_hide_streamlit, unsafe_allow_html=True)
 # ==========================================
 # EN-TÊTE AVEC PHOTO DE COUVERTURE
 # ==========================================
@@ -159,25 +148,13 @@ with st.sidebar:
 
 
 with st.sidebar:
-    # st.divider()
     st.markdown(f"👤 **{st.user.name}**")
     st.caption(f"✉️{st.user.email}")
     st.button("Se déconnecter", on_click=st.logout, width="stretch")
-
-    # st.markdown("### 🏢 Observatoire Immobilier Top 10")
-    # st.caption("ESPACE D'ANALYSE")
-    # st.divider()
-
-    # st.markdown("**FILTRES GLOBAUX**")
     city_options = ["Toutes les villes (Top 10)"] + df_cities["ville"].tolist()
     selected_city = st.selectbox("Villes", city_options, key="city")
-
     prop_type = st.radio("Type de bien", ["Tous", "Appartement", "Maison"], key="type_local")
-
-    
-
     year_range = st.slider("Période d'analyse", 2019, 2025, (2019, 2025), key="year_range")
-
     st.divider()
     st.info("💡 **Un regard sur les métropoles**\n\nComparez prix, loyers et revenus sur les 10 plus grandes villes de France.")
     st.caption("**SOURCES DE DONNÉES**\nDVF • Carte des loyers • INSEE Filosofi")
@@ -228,15 +205,74 @@ st.write("")
 # ---------------------------------------------------------
 # 5. MAIN NAVIGATION TABS (Page1, Page2, Page3, Page4)
 # ---------------------------------------------------------
+st.markdown("""
+<style>
+
+/* Conteneur */
+div[data-testid="stTabs"] [role="tablist"] {
+    gap: 12px !important;
+    border-bottom: none !important;
+}
+
+/* Tous les onglets */
+div[data-testid="stTabs"] [role="tab"] {
+    background: #F3F1E9 !important;
+    color: #304C3D !important;
+    border-radius: 30px !important;
+    padding: 10px 20px !important;
+    height: 48px !important;
+    border: none !important;
+    position: relative !important;
+}
+
+/* Texte des onglets */
+div[data-testid="stTabs"] [role="tab"] p {
+    color: #304C3D !important;
+    font-weight: 600 !important;
+}
+
+/* Onglet sélectionné */
+div[data-testid="stTabs"] [role="tab"][aria-selected="true"] {
+    background: #304C3D !important;
+}
+
+/* Texte blanc sur l'onglet sélectionné */
+div[data-testid="stTabs"] [role="tab"][aria-selected="true"] p {
+    color: #FFFFFF !important;
+}
+
+/* Trait rouge */
+div[data-testid="stTabs"] [role="tab-highlight"] {
+    background-color: #D62839 !important;
+    height: 3px !important;
+    border-radius: 5px !important;
+}
+
+/* Supprimer la bordure générale */
+div[data-testid="stTabs"] [role="tab-border"] {
+    display: none !important;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
 page1, page2, page3, page4 = st.tabs([
-    "📊 page1",
-    "🔍 page2",
-    "🎯 page3",
-    "⏱️ page4"
+    "📊 Synthèse",
+    "🔍 Focus sur les villes",
+    "💰 Locatif & Rentabilité",
+    "📈 Corrélations & Taux d'emprunt"
 ])
+# page1, page2, page3, page4 = st.tabs([
+#     "📊 Synthèse",
+#     "🔍 Focus sur les villes",
+#     "💰Locatif & Rentabilité",
+#     "📈 Corrélations & Taux d'emprunt"
+# ])
+
 # ===============================================
 # vue
 # =====================================================
+
 with page1:
     afficher_synthese()
 
@@ -252,187 +288,3 @@ with page4:
         type_bien=prop_type,
     )
 
-# # ==================== TAB 1: VUE D'ENSEMBLE ====================
-
-# with tab1:
-#     col_left, col_right = st.columns([0.6, 0.4])
-
-#     with col_left:
-#         with st.container(border=True):
-#             st.subheader("Classement des prix médians au m²")
-#             fig_bar = px.bar(
-#                 df_cities.sort_values("prix_m2"),
-#                 x="prix_m2", y="ville", orientation="h",
-#                 text="prix_m2", color_discrete_sequence=[NAVY]
-#             )
-#             fig_bar.update_traces(texttemplate="%{text} €", textposition="outside")
-#             fig_bar.update_layout(height=360, margin=dict(l=0, r=30, t=10, b=0), xaxis_title="", yaxis_title="")
-#             st.plotly_chart(fig_bar, width="stretch")
-
-#     with col_right:
-#         with st.container(border=True):
-#             st.subheader("Le marché en un coup d'œil")
-#             fig_map = px.scatter_map(
-#                 df_cities, lat="lat", lon="lon", size="ventes", color="prix_m2",
-#                 hover_name="ville", color_continuous_scale=[TEAL, NAVY],
-#                 zoom=4.4, center={"lat": 46.6, "lon": 2.3}, map_style="carto-positron"
-#             )
-#             fig_map.update_layout(height=360, margin=dict(l=0, r=0, t=10, b=0), coloraxis_showscale=False)
-#             st.plotly_chart(fig_map, width="stretch")
-
-#     with st.container(border=True):
-#         st.subheader("Tableau comparatif des 10 métropoles")
-#         st.dataframe(
-#             df_cities[["ville", "prix_m2", "loyer_m2", "rendement_brut", "revenu_median", "ventes"]],
-#             column_config={
-#                 "ville": "Ville",
-#                 "prix_m2": st.column_config.ProgressColumn("Prix médian (€/m²)", format="%d €", min_value=0, max_value=11000),
-#                 "loyer_m2": st.column_config.NumberColumn("Loyer (€/m²)", format="%.1f €"),
-#                 "rendement_brut": st.column_config.NumberColumn("Rendement brut", format="%.2f %%"),
-#                 "revenu_median": st.column_config.NumberColumn("Revenu médian INSEE", format="%d €"),
-#                 "ventes": st.column_config.NumberColumn("Ventes DVF", format="%d")
-#             },
-#             hide_index=True, width="stretch"
-#         )
-
-# ==================== TAB 2: MARCHÉ ACHAT (DVF) ====================
-# with tab2:
-#     r1_c1, r1_c2 = st.columns(2)
-#     with r1_c1:
-#         with st.container(border=True):
-#             st.subheader("Évolution des prix au m² (2019–2025)")
-#             years = list(range(2019, 2026))
-#             df_trend = pd.DataFrame({
-#                 "Année": years,
-#                 "Paris": [10100, 10550, 10680, 10450, 9950, 9550, 9600],
-#                 "Lyon": [4500, 4900, 5250, 5300, 5020, 4850, 4890],
-#                 "Moyenne Top 10": [4400, 4650, 4900, 5050, 4900, 4800, 4850]
-#             })
-#             fig_line = px.line(df_trend, x="Année", y=["Paris", "Lyon", "Moyenne Top 10"],
-#                                color_discrete_map={"Paris": NAVY, "Lyon": TEAL, "Moyenne Top 10": SLATE})
-#             fig_line.update_layout(height=300, margin=dict(l=0, r=0, t=10, b=0), legend_title="")
-#             st.plotly_chart(fig_line, width="stretch")
-
-#     with r1_c2:
-#         with st.container(border=True):
-#             st.subheader("Dynamique des ventes trimestrielles")
-#             quarters = [f"{y}-T{q}" for y in range(2022, 2026) for q in range(1, 5)]
-#             volumes = [41000, 44500, 46000, 42000, 38000, 40500, 39000, 35000, 32000, 34500, 35000, 33000, 34000, 36500, 36000, 35800]
-#             fig_q = px.bar(x=quarters, y=volumes, color_discrete_sequence=[NAVY])
-#             fig_q.update_layout(height=300, margin=dict(l=0, r=0, t=10, b=0), xaxis_title="", yaxis_title="Transactions")
-#             st.plotly_chart(fig_q, width="stretch")
-
-#     r2_c1, r2_c2 = st.columns(2)
-#     with r2_c1:
-#         with st.container(border=True):
-#             st.subheader("Répartition par typologie")
-#             fig_donut = px.pie(
-#                 names=["T1", "T2", "T3", "T4+"], values=[18, 32, 31, 19],
-#                 hole=0.55, color_discrete_sequence=[NAVY, "#2563EB", TEAL, "#5EEAD4"]
-#             )
-#             fig_donut.update_layout(height=300, margin=dict(l=0, r=0, t=10, b=0))
-#             st.plotly_chart(fig_donut, width="stretch")
-
-#     with r2_c2:
-#         with st.container(border=True):
-#             st.subheader("Dispersion des prix par ville")
-#             np.random.seed(42)
-#             box_rows = []
-#             for _, row in df_cities.iterrows():
-#                 samples = np.random.normal(row["prix_m2"], row["prix_m2"] * 0.18, 60)
-#                 for s in samples:
-#                     box_rows.append({"Ville": row["ville"], "Prix/m²": s})
-#             fig_box = px.box(pd.DataFrame(box_rows), x="Prix/m²", y="Ville", color_discrete_sequence=[TEAL])
-#             fig_box.update_layout(height=300, margin=dict(l=0, r=0, t=10, b=0), yaxis_title="")
-#             st.plotly_chart(fig_box, width="stretch")
-
-# ==================== TAB 3: LOCATIF & RENTABILITÉ ====================
-# with tab3:
-#     with st.container(border=True):
-#         st.subheader("Matrice Prix d'achat vs. Loyer au m²")
-#         fig_scatter = px.scatter(
-#             df_cities, x="prix_m2", y="loyer_m2", text="ville",
-#             size="ventes", color_discrete_sequence=[NAVY]
-#         )
-#         fig_scatter.update_traces(textposition="top center")
-#         x_vals = np.linspace(3000, 10500, 100)
-#         for rate, dash in [(0.03, "dot"), (0.05, "dash"), (0.07, "dashdot")]:
-#             fig_scatter.add_trace(go.Scatter(
-#                 x=x_vals, y=(x_vals * rate) / 12, mode="lines",
-#                 name=f"Rendement brut {int(rate*100)}%",
-#                 line=dict(color=TEAL, dash=dash, width=1.5)
-#             ))
-#         fig_scatter.update_layout(
-#             height=360, margin=dict(l=0, r=0, t=10, b=0),
-#             xaxis_title="Prix d'achat (€/m²)", yaxis_title="Loyer mensuel (€/m²)"
-#         )
-#         st.plotly_chart(fig_scatter, width="stretch")
-
-#     r3_c1, r3_c2 = st.columns(2)
-#     with r3_c1:
-#         with st.container(border=True):
-#             st.subheader("Rentabilité brute par surface (T1 vs T3)")
-#             df_yield = pd.DataFrame({
-#                 "Ville": ("Paris", "Lyon", "Bordeaux", "Lille", "Marseille") * 2,
-#                 "Typologie": ("Studio / T1",) * 5 + ("T3",) * 5,
-#                 "Rendement (%)": (4.3, 4.5, 4.6, 5.4, 5.6, 3.6, 3.8, 3.9, 4.5, 4.7)
-#             })
-#             fig_y = px.bar(
-#                 df_yield, x="Ville", y="Rendement (%)", color="Typologie",
-#                 barmode="group", color_discrete_sequence=[NAVY, TEAL]
-#             )
-#             fig_y.update_layout(height=280, margin=dict(l=0, r=0, t=10, b=0))
-#             st.plotly_chart(fig_y, width="stretch")
-
-#     with r3_c2:
-#         with st.container(border=True):
-#             st.subheader("Évolution comparée : Prix vs. Loyers (Base 100)")
-#             df_idx = pd.DataFrame({
-#                 "Année": tuple(range(2019, 2026)),
-#                 "Indice Prix Achat": (100, 105.8, 111.6, 114.4, 109.5, 106.5, 108.1),
-#                 "Indice Loyers": (100, 101.5, 103.0, 106.5, 110.2, 113.8, 117.4)
-#             })
-#             fig_idx = px.line(
-#                 df_idx, x="Année", y=["Indice Prix Achat", "Indice Loyers"],
-#                 color_discrete_map={"Indice Prix Achat": NAVY, "Indice Loyers": TEAL}
-#             )
-#             fig_idx.update_layout(height=280, margin=dict(l=0, r=0, t=10, b=0), legend_title="")
-  #          st.plotly_chart(fig_idx, width="stretch")
-
-# ==================== TAB 4: POUVOIR D'ACHAT & REVENUS ====================
-# with tab4:
-#     r4_c1, r4_c2 = st.columns(2)
-#     with r4_c1:
-#         with st.container(border=True):
-#             st.subheader("Surface achetable avec un revenu médian (m²)")
-#             fig_surf = px.bar(
-#                 df_cities.sort_values("surface_achetable_m2"),
-#                 x="surface_achetable_m2", y="ville", orientation="h",
-#                 text="surface_achetable_m2", color_discrete_sequence=[NAVY]
-#             )
-#             fig_surf.add_vline(x=50, line_dash="dash", line_color=TEAL, annotation_text="Seuil 50 m²")
-#             fig_surf.update_traces(texttemplate="%{text} m²", textposition="outside")
-#             fig_surf.update_layout(height=340, margin=dict(l=0, r=30, t=10, b=0), xaxis_title="m²", yaxis_title="")
-#             st.plotly_chart(fig_surf, width="stretch")
-
-#     with r4_c2:
-#         with st.container(border=True):
-#             st.subheader("Taux d'effort locatif (Loyer T2 45m² / Revenu médian)")
-#             df_effort = df_cities.sort_values("taux_effort_t2").copy()
-#             df_effort["Alerte"] = np.where(df_effort["taux_effort_t2"] > 33, "> 33% (Tension)", "<= 33% (Soutenable)")
-#             fig_eff = px.bar(
-#                 df_effort, x="taux_effort_t2", y="ville", orientation="h",
-#                 color="Alerte", text="taux_effort_t2",
-#                 color_discrete_map={"> 33% (Tension)": "#E11D48", "<= 33% (Soutenable)": TEAL}
-#             )
-#             fig_eff.add_vline(x=33, line_dash="dash", line_color="#E11D48")
-#             fig_eff.update_traces(texttemplate="%{text}%", textposition="outside")
-#             fig_eff.update_layout(height=340, margin=dict(l=0, r=30, t=10, b=0), xaxis_title="% du revenu", yaxis_title="")
-#             st.plotly_chart(fig_eff, width="stretch")
-
-#     with st.container(border=True):
-#         st.subheader("Synthèse Pouvoir d'Achat & Niveau de Vie (INSEE + DVF)")
-#         c_info1, c_info2, c_info3 = st.columns(3)
-#         c_info1.info(f"**Revenu médian local**\n\n{int(df_filtered['revenu_median'].mean()):,} € / an".replace(",", " "))
-#         c_info2.info(f"**Surface finançable (33% effort)**\n\n{int(df_filtered['surface_achetable_m2'].mean())} m²")
-#         c_info3.info(f"**Taux d'effort locatif moyen (T2)**\n\n{df_filtered['taux_effort_t2'].mean():.1f} % du revenu")
