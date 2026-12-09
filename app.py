@@ -7,7 +7,7 @@ from vues.page1 import afficher_synthese
 from vues.page2 import afficher_achat
 from vues.page3 import afficher_locatif
 from vues.page4 import afficher_revenus
-
+from streamlit_extras.stylable_container import stylable_container
 
 
 # ---------------------------------------------------------
@@ -19,6 +19,7 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
+
 
 # ---------------------------------------------------------
 # AUTHENTICATION GATE (Sign in with Google)
@@ -49,6 +50,57 @@ charger_css()
 NAVY = "#1E3A8A"
 TEAL = "#0D9488"
 SLATE = "#64748B"
+# style_hide_streamlit = \
+#     """
+#     <style>
+#     MainMenu { visibility: hidden; }
+#     footer { visibility: hidden; }
+#     header { visibility: hidden; }
+#     body { background-color: linen; }
+#     { color: red; text-align: center; margin-left: 40px; mergin-top : -100px  }
+#     </style>
+#     """
+# st.markdown(style_hide_streamlit, unsafe_allow_html=True)
+# ==========================================
+# EN-TÊTE AVEC PHOTO DE COUVERTURE
+# ==========================================
+
+col_titre, col_image = st.columns([1.95, 2.5], gap="small")
+
+
+
+with col_titre:
+    st.markdown("""
+    <div style="
+        background:#EDE3D2;
+        color:#344C3D;
+        display:inline-block;
+        padding:10px 20px;
+        border-radius:30px;
+        font-weight:700;
+        margin-bottom:15px;">
+        🏠 MARCHÉ RÉSIDENTIEL / FRANCE
+    </div>
+
+    <h1 style="
+        color:#344C3D;
+        font-size:36px;
+        border-left:6px solid #68856F;
+        padding-left:15px;">
+        Analyse du Marché Immobilier Résidentiel
+    </h1>
+
+    <p style="color:#344C3D; font-size:17px;">
+        Prix, loyers et pouvoir d'achat : une lecture croisée
+        des 10 grandes villes françaises.
+    </p>
+    """, unsafe_allow_html=True)
+
+with col_image:
+    st.image(
+        ".streamlit/assets/maison_nord.png",
+        use_container_width=True
+    )
 
 # ---------------------------------------------------------
 # 2. SAMPLE DATA (Replace with your DVF / Loyers / INSEE)
@@ -81,9 +133,35 @@ df_cities = load_sample_data()
 # 3. SIDEBAR FILTERS (Matching Left Panel)
 # ---------------------------------------------------------
 with st.sidebar:
+
+    st.markdown("""
+    <div class="logo-flandres">
+        <svg viewBox="0 0 100 65" width="100" height="65">
+            <path d="M8 35 L50 5 L92 35"
+                  fill="none" stroke="#F5F1E8"
+                  stroke-width="5" stroke-linecap="round"/>
+            <rect x="39" y="34" width="22" height="25"
+                  fill="#F5F1E8"/>
+            <rect x="43" y="38" width="6" height="7"
+                  fill="#344C3D"/>
+            <rect x="52" y="38" width="6" height="7"
+                  fill="#344C3D"/>
+        </svg>
+        <h1>Flandres-Immo</h1>
+        <p>— Observatoire Immobilier —</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    
+
+    # Le reste de ta sidebar...
+
+
+
+with st.sidebar:
     # st.divider()
     st.markdown(f"👤 **{st.user.name}**")
-    st.caption(st.user.email)
+    st.caption(f"✉️{st.user.email}")
     st.button("Se déconnecter", on_click=st.logout, width="stretch")
 
     # st.markdown("### 🏢 Observatoire Immobilier Top 10")
@@ -96,12 +174,7 @@ with st.sidebar:
 
     prop_type = st.radio("Type de bien", ["Tous", "Appartement", "Maison"], key="type_local")
 
-    # rooms = st.multiselect(
-    #     "Nombre de pièces",
-    #     ["T1", "T2", "T3", "T4+"],
-    #     default=["T1", "T2", "T3", "T4+"],
-    #     key="rooms"
-    # )
+    
 
     year_range = st.slider("Période d'analyse", 2019, 2025, (2019, 2025), key="year_range")
 
@@ -116,14 +189,39 @@ df_filtered = df_cities if selected_city == "Toutes les villes (Top 10)" else df
 # 4. HEADER & TOP 4 KPI CARDS
 # ---------------------------------------------------------
 # st.caption("MARCHÉ RÉSIDENTIEL / FRANCE")
-st.title("Analyse du Marché Immobilier Résidentiel")
-# st.markdown("Prix, loyers et pouvoir d'achat : une lecture croisée des 10 grandes villes françaises.")
+# st.title("Analyse du Marché Immobilier Résidentiel")
+# st.write("")
+# ==========================================
+# KPI - VOLUME DES DONNÉES IMMOBILIÈRES
+# ==========================================
+k1, k2, k3, k4 = st.columns(4)
 
-# k1, k2, k3, k4 = st.columns(4)
-# k1.metric("Prix médian au m²", f"{int(df_filtered['prix_m2'].median()):,} €/m²".replace(",", " "), "+2.1% vs 2024")
-# k2.metric("Volume de ventes", f"{int(df_filtered['ventes'].sum()):,}".replace(",", " "), "-4.5% vs 2024")
-# k3.metric("Loyer moyen au m²", f"{df_filtered['loyer_m2'].mean():.1f} €/m²", "+3.2% vs 2024")
-# k4.metric("Années de revenus / 60m²", f"{df_filtered['annees_revenus_60m2'].mean():.1f} ans", "0.0 ans vs 2024", delta_color="off")
+kpis = [
+    (k1, "🏘️", "Total DVF", "1 579 851", "Maisons et appartements", "#E5EBD9"),
+    (k2, "🪙", "Total des loyers", "34 540", "Données locatives", "#F3E6D5"),
+    (k3, "🏡", " maisons", "693 011", "Mutations immobilières", "#E5EBD9"),
+    (k4, "🏢", "appartements ", "886 840", "Mutations immobilières", "#F3E6D5")
+]
+
+for col, icon, label, value, detail, bg in kpis:
+    with col:
+        st.markdown(f"""
+        <div style="
+            background:{bg};
+            padding:20px;
+            border-radius:22px;
+            min-height:145px;">
+            <div style="font-size:16px; color:#344C3D; font-weight:600;">
+                {icon} &nbsp; {label}
+            </div>
+            <div style="font-size:29px; font-weight:800; color:#111; margin-top:18px;">
+                {value}
+            </div>
+            <div style="font-size:14px; color:#526F5B; margin-top:8px;">
+                {detail}
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
 
 st.write("")
 
