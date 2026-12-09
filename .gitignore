@@ -17,6 +17,7 @@ Doc.md
 *.geojson
 Database/comparaisonBD.md
 ANALYSES.md
+.env
 
 # Folders
 bouched_rohne/
