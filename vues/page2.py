@@ -9,20 +9,6 @@ import streamlit as st
 from vues.accueil import get_connection, villes
 
 
-COORDONNEES_VILLES = {
-    "Paris": (48.8566, 2.3522),
-    "Nice": (43.7102, 7.2620),
-    "Lyon": (45.7640, 4.8357),
-    "Bordeaux": (44.8378, -0.5792),
-    "Nantes": (47.2184, -1.5536),
-    "Rennes": (48.5734, -1.6778),
-    "Lille": (50.6292, 3.0573),
-    "Montpellier": (43.6108, 3.8767),
-    "Toulouse": (43.6047, 1.4442),
-    "Marseille": (43.2965, 5.3698),
-}
-
-
 @st.cache_data
 def charger_geojson_communes():
     chemin_geojson = Path(__file__).resolve().parents[1] / "communes.geojson"
@@ -365,90 +351,6 @@ def afficher_evolution_prix_m2_ventes(
     st.plotly_chart(fig_prix_m2, use_container_width=True)
 
 
-def afficher_carte_ventes(df):
-    st.subheader("Ventes et prix médians au m² par ville")
-    st.caption(
-        "Le rayon des cercles représente le volume de ventes; "
-        "la couleur représente le prix médian au m² (bleu : plus faible, rouge : plus élevé). "
-        "Survolez un cercle pour voir les valeurs."
-    )
-
-    coordonnees = pd.DataFrame(
-        [
-            {"nom_commune": ville, "latitude": latitude, "longitude": longitude}
-            for ville, (latitude, longitude) in COORDONNEES_VILLES.items()
-        ]
-    )
-    donnees_carte = (
-        df[df["nom_commune"].isin(villes)]
-        .merge(coordonnees, on="nom_commune", how="inner")
-        .dropna(subset=["nombre_ventes", "prix_m2_median"])
-        .copy()
-    )
-
-    if donnees_carte.empty:
-        st.info("Aucune donnée disponible pour construire la carte.")
-        return
-
-    ventes_max = max(donnees_carte["nombre_ventes"].max(), 1)
-    donnees_carte["rayon"] = (
-        (donnees_carte["nombre_ventes"] / ventes_max) ** 0.5 * 40000
-    )
-
-    prix_min = donnees_carte["prix_m2_median"].min()
-    prix_max = donnees_carte["prix_m2_median"].max()
-    ecart_prix = prix_max - prix_min
-
-    def couleur_prix(prix):
-        intensite = 0.5 if ecart_prix == 0 else (prix - prix_min) / ecart_prix
-        return [
-            int(49 + 206 * intensite),
-            int(130 - 80 * intensite),
-            int(189 - 169 * intensite),
-            190,
-        ]
-
-    donnees_carte["couleur"] = donnees_carte["prix_m2_median"].apply(couleur_prix)
-    donnees_carte["ventes_affichees"] = donnees_carte["nombre_ventes"].map(
-        lambda nombre: f"{nombre:,.0f}".replace(",", " ")
-    )
-    donnees_carte["prix_m2_affiche"] = donnees_carte["prix_m2_median"].map(
-        lambda prix: f"{prix:,.0f}".replace(",", " ")
-    )
-
-    couche = pdk.Layer(
-        "ScatterplotLayer",
-        data=donnees_carte,
-        get_position="[longitude, latitude]",
-        get_radius="rayon",
-        get_fill_color="couleur",
-        radius_min_pixels=7,
-        radius_max_pixels=42,
-        pickable=True,
-        auto_highlight=True,
-    )
-    vue = pdk.ViewState(
-        latitude=46.5,
-        longitude=2.2,
-        zoom=4.5,
-        pitch=0,
-    )
-    carte = pdk.Deck(
-        layers=[couche],
-        initial_view_state=vue,
-        map_style="https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
-        tooltip={
-            "html": (
-                "<b>{nom_commune}</b><br/>"
-                "Ventes : {ventes_affichees}<br/>"
-                "Prix médian au m² : {prix_m2_affiche} €/m²"
-            ),
-            "style": {"backgroundColor": "#FFFFFF", "color": "#1F2937"},
-        },
-    )
-    st.pydeck_chart(carte, use_container_width=True, height=600)
-
-
 def _centroide_geojson(geometry):
     if geometry["type"] == "Polygon":
         polygones = [geometry["coordinates"]]
@@ -683,78 +585,6 @@ def afficher_carte_ventes_geojson(df):
     st.pydeck_chart(carte, use_container_width=True, height=600)
 
 
-def afficher_prix_en_fonction_surface(df, statistique):
-    colonnes_statistiques = {
-        "Moyenne": {
-            "prix_m2": "prix_m2_moyen",
-            "surface": "surface_moyenne",
-            "adjectif_prix": "moyen",
-            "adjectif_surface": "moyenne",
-        },
-        "Médiane": {
-            "prix_m2": "prix_m2_median",
-            "surface": "surface_mediane",
-            "adjectif_prix": "médian",
-            "adjectif_surface": "médiane",
-        },
-    }
-    colonnes = colonnes_statistiques[statistique]
-    colonne_prix_m2 = colonnes["prix_m2"]
-    colonne_surface = colonnes["surface"]
-    libelle_prix_m2 = f"Prix {colonnes['adjectif_prix']} au m²"
-    libelle_surface = f"Surface {colonnes['adjectif_surface']}"
-
-    st.subheader(f"{libelle_prix_m2} en fonction de la {libelle_surface.lower()}")
-
-    donnees = df.dropna(
-        subset=[
-            "code_departement",
-            colonne_prix_m2,
-            colonne_surface,
-        ]
-    ).copy()
-    donnees = donnees[
-        (donnees[colonne_prix_m2] > 0) & (donnees[colonne_surface] > 0)
-    ]
-
-    if donnees.empty:
-        st.info("Aucune donnée disponible pour construire le nuage de points.")
-        return
-
-    donnees["code_departement"] = (
-        donnees["code_departement"].astype(int).astype(str).str.zfill(2)
-    )
-    donnees["ville_departement"] = [
-        f"{commune} ({code_departement})"
-        for commune, code_departement in zip(
-            donnees["nom_commune"], donnees["code_departement"]
-        )
-    ]
-    fig = px.scatter(
-        donnees,
-        x=colonne_surface,
-        y=colonne_prix_m2,
-        color="code_departement",
-        hover_name="ville_departement",
-        hover_data={"nombre_ventes": ":,.0f"},
-        labels={
-            colonne_surface: f"{libelle_surface} (m²)",
-            colonne_prix_m2: f"{libelle_prix_m2} (€/m²)",
-            "nombre_ventes": "Nombre de ventes",
-            "code_departement": "Département",
-        },
-        color_discrete_sequence=px.colors.qualitative.Dark24,
-    )
-    fig.update_traces(marker={"size": 10, "opacity": 0.75})
-    fig.update_layout(
-        height=550,
-        margin=dict(l=10, r=20, t=15, b=10),
-        showlegend=True,
-        legend_title_text="Département",
-    )
-    st.plotly_chart(fig, use_container_width=True)
-
-
 def afficher_top10_flop10(df, statistique):
     """Affiche les villes aux valeurs les plus élevées et les plus faibles."""
 
@@ -987,12 +817,6 @@ def afficher_achat(city, type_local, year_range):
         # ---------------------------
 
         afficher_carte_ventes_geojson(df_filtre_grosses_villes)
-
-        # ---------------------------
-        # Affichage des prix médians au m² en fonction de la surface
-        # ---------------------------
-
-        afficher_prix_en_fonction_surface(df_filtre_grosses_villes, statistique)
 
         # ---------------------------
         # Top 10 - Flop 10
