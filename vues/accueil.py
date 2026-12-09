@@ -3,19 +3,20 @@ import os
 
 import duckdb
 import pandas as pd
-import snowflake.connector
 import streamlit as st
-from snowflake.connector.errors import ProgrammingError
+
+# import snowflake.connector
+# from snowflake.connector.errors import ProgrammingError
 
 from Database.construction_DB import DUCK_DB_FILE, PATH_FOLDER_DB
 
 villes = ["Paris", "Nice", "Lyon", "Bordeaux", "Nantes", "Rennes", "Lille", "Montpellier", "Toulouse", "Marseille"]
 
 # Les requêtes des pages utilisent des paramètres "?" (style DuckDB)
-snowflake.connector.paramstyle = "qmark"
+# snowflake.connector.paramstyle = "qmark"
 
 # Erreurs levées quand une table ou une colonne n'existe pas, quelle que soit la base
-ErreurTableAbsente = (duckdb.CatalogException, duckdb.BinderException, ProgrammingError)
+# ErreurTableAbsente = (duckdb.CatalogException, duckdb.BinderException, ProgrammingError)
 
 DUREE_CACHE_SECONDES = 3600
 
@@ -30,19 +31,19 @@ def _snowflake_configure():
         return False
 
 
-@st.cache_resource
-def _connexion_snowflake():
-    parametres = dict(st.secrets["connections"]["snowflake"])
-    return snowflake.connector.connect(client_session_keep_alive=True, **parametres)
+# @st.cache_resource
+# def _connexion_snowflake():
+#     parametres = dict(st.secrets["connections"]["snowflake"])
+#     return snowflake.connector.connect(client_session_keep_alive=True, **parametres)
 
 
-@st.cache_data(ttl=DUREE_CACHE_SECONDES, show_spinner=False)
-def _requete_snowflake(sql, parametres):
-    with _connexion_snowflake().cursor() as curseur:
-        curseur.execute(sql, list(parametres) if parametres else None)
-        df = curseur.fetch_pandas_all()
-    df.columns = [colonne.lower() for colonne in df.columns]
-    return _types_comme_duckdb(df)
+# @st.cache_data(ttl=DUREE_CACHE_SECONDES, show_spinner=False)
+# def _requete_snowflake(sql, parametres):
+#     with _connexion_snowflake().cursor() as curseur:
+#         curseur.execute(sql, list(parametres) if parametres else None)
+#         df = curseur.fetch_pandas_all()
+#     df.columns = [colonne.lower() for colonne in df.columns]
+#     return _types_comme_duckdb(df)
 
 
 def _types_comme_duckdb(df):
@@ -72,20 +73,20 @@ class _Resultat:
         return lignes[0] if lignes else None
 
 
-class _ConnexionSnowflake:
-    """Imite la connexion DuckDB utilisée par les pages : execute(sql, params), cursor(), with."""
+# class _ConnexionSnowflake:
+#     """Imite la connexion DuckDB utilisée par les pages : execute(sql, params), cursor(), with."""
 
-    def execute(self, sql, parametres=None):
-        return _Resultat(_requete_snowflake(sql, tuple(parametres) if parametres else None))
+#     def execute(self, sql, parametres=None):
+#         return _Resultat(_requete_snowflake(sql, tuple(parametres) if parametres else None))
 
-    def cursor(self):
-        return self
+#     def cursor(self):
+#         return self
 
-    def __enter__(self):
-        return self
+#     def __enter__(self):
+#         return self
 
-    def __exit__(self, *exc):
-        return False
+#     def __exit__(self, *exc):
+#         return False
 
 
 @st.cache_resource(scope="session")
