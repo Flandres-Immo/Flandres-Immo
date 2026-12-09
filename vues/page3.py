@@ -144,9 +144,9 @@ def afficher_locatif(prop_type: str):
                 ).write("Cette analyse compare les prix moyens de vente et les loyers des maisons " 
                 "et des appartements dans les 11 départements.Elle permet " 
                 "d'identifier les différences entre les marchés immobiliers et locatifs selon les territoires.")
-    # =========================================================
+    # ===============================================================================================================================
     # 2. CARTE DES PRIX MOYENS PAR DEPARTEMENT
-    # =========================================================
+    # ==============================================================================================================================
 
     
     st.header("Carte des loyers moyens par département")
@@ -220,11 +220,11 @@ def afficher_locatif(prop_type: str):
         how="left"
     )
 
-    # Vérifier les départements avec des loyers
-    st.write(
-        "Départements avec des loyers :",
-        df_departement["loyer_moyen"].notna().sum()
-    )
+    # # Vérifier les départements avec des loyers
+    # st.write(
+    #     "Départements avec des loyers :",
+    #     df_departement["loyer_moyen"].notna().sum()
+    # )
 
     # Classes de loyers (€/m²)
     df_departement["classe_loyer"] = pd.cut(
@@ -554,7 +554,9 @@ def afficher_locatif(prop_type: str):
     st.plotly_chart(
     fig_communes,
     use_container_width=True)
-
+#=========================================================================================================
+# selection la commune 
+#=========================================================================================================
     # Sélectionner une commune
     commune_selectionnee = st.selectbox(
     "Sélectionner une commune",
@@ -563,7 +565,7 @@ def afficher_locatif(prop_type: str):
     commune = df_communes[
     df_communes["nom_commune"] == commune_selectionnee].iloc[0]
 
-    st.subheader(f"Informations : {commune_selectionnee}")
+   
 
     col1, col2 = st.columns(2)
 
@@ -689,9 +691,9 @@ def afficher_locatif(prop_type: str):
     )
     
 
-    # ==========================================
+    # =========================================================================================================================
     # AFFICHAGE DES DEUX TABLEAUX CÔTE À CÔTE
-    # ==========================================
+    # ==========================================================================================================================
 
     col1, col2 = st.columns(2)
 
@@ -738,7 +740,7 @@ def afficher_locatif(prop_type: str):
 
 #=========================================================================================================================
 #graphe 
-#======================================================================================
+#==========================================================================================================================
 
 
 # Comparaison Top 10 maisons / appartements

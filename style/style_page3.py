@@ -47,7 +47,7 @@ def styliser_top100(df):
         .map(
             lambda valeur: (
                 "background-color: #D9EAD3; "
-                "color: #274E13; font-weight: bold"
+                "color: #344C3D; font-weight: bold"
             ),
             subset=["Rendement (%)"]
         )

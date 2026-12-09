@@ -10,7 +10,6 @@
     --beige: #EDE3D2;
     --blanc: #FFFFFF;
 }
-
 /* Fond général de l'application */
 .stApp {
     background-color: var(--creme);
@@ -52,32 +51,21 @@ div[data-testid="stMetric"] {
 div[data-testid="stMetricValue"] {
     color: #344C3D;
 }
-/* ONGLETS DE NAVIGATION */
-/*.stTabs [data-baseweb="tab-list"] {
-    gap: 18px;
-    border-bottom: 1px solid #DDE5D5;
-}
-
-.stTabs [data-baseweb="tab"] {
-    color: #344C3D;
-    font-weight: 600;
-    border-radius: 8px 8px 0 0;
-} 
 
 /* =================================
    FILTRES - STREAMLIT 1.67.0
 ================================= */
 /* BOUTONS FLANDRES-IMMO */
 .stButton > button {
-    background-color: #526F5B !important;
-    color: #000000 !important;
+    background-color: #244C35 !important;
+    color: #DDE5D5 !important;
 }
 
 /* Texte du bouton */
 .stButton > button p,
 .stButton > button div,
 .stButton > button span {
-    color: #000000 !important;
+    color: #F5F1E8 !important;
     font-weight: 900 !important;
 }
 
@@ -85,6 +73,77 @@ div[data-testid="stMetricValue"] {
 .stButton > button:hover {
     background-color: #68856F !important;
 }
-/*==========================================================
-Titre 
-=======================================================================*/
+/* =================================
+   ONGLETS - FLANDRES-IMMO
+================================= */
+
+/* =================================
+   FOND GENERAL - TOUTE LA PAGE
+================================= */
+
+.stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"],
+section.main {
+    background-color: #F5F1E8 !important;
+}
+
+/* Barre supérieure Streamlit */
+header[data-testid="stHeader"] {
+    background-color: #F5F1E8 !important;
+}
+
+/* Barre d'outils */
+[data-testid="stToolbar"] {
+    background-color: transparent !important;
+}
+/* PHOTO DE COUVERTURE */
+[data-testid="stImage"] img {
+    width: 100%;
+    height: 300px;
+    object-fit: cover;
+    border-radius: 20px ;
+}
+/*==========================================================================================================================*/
+[data-testid="stSidebarCollapseButton"] {
+    display: none
+}
+
+[data-testid="stSidebarHeader"] {
+    height: 2px;
+}
+/*=================================================================================*/
+
+/* =====================================
+   LOGO FLANDRES-IMMO - SIDEBAR
+===================================== */
+
+.logo-flandres {
+    background: linear-gradient(135deg, #244C35, #344C3D);
+    color: #F5F1E8;
+    text-align: center;
+    padding: 22px 10px 18px;
+    margin: -1rem -1rem 25px -1rem;
+    border-radius: 0 0 22px 22px;
+}
+
+.logo-maison {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 5px;
+}
+
+.logo-flandres h1 {
+    color: #F5F1E8 !important;
+    font-family: Georgia, serif;
+    font-size: 30px !important;
+    font-weight: bold;
+    margin: 0 0 8px 0;
+}
+
+.logo-flandres p {
+    color: #F5F1E8 !important;
+    font-size: 15px;
+    margin: 3px 0;
+}
+
