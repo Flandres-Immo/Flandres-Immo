@@ -122,6 +122,8 @@ def load_dashboard_data():
             MEDIAN(valeur_transaction / NULLIF(surface_totale, 0)) AS prix_median_m2
         FROM mutations
         WHERE nombre_types = 1
+          AND date_mutation >= DATE '2022-01-01'
+          AND date_mutation < DATE '2026-01-01'
         GROUP BY annee, type_local_unique
         ORDER BY annee, type_local_unique
     """).df()
@@ -193,6 +195,7 @@ def load_dashboard_data():
             MEDIAN(valeur_transaction / NULLIF(surface_totale, 0)) AS prix_median_m2
         FROM mutations
         WHERE nombre_types = 1
+          AND date_mutation < DATE '2026-07-01'
         GROUP BY annee, numero_mois, type_local_unique
         ORDER BY annee, numero_mois, type_local_unique
     """).df()
@@ -310,19 +313,19 @@ def compute_forecasts_and_backtest(df_hist: pd.DataFrame):
         a_val = summary_stats["Appartement"]["yoy_h1"].get(m, float("nan"))
         h1_rows.append({
             "Mois": MOIS_FRANCAIS[m],
-            "Maisons : variation prix": f"{m_val:+.2f} %".replace(".", ",") if pd.notna(m_val) else "N/A",
-            "Appartements : variation prix": f"{a_val:+.2f} %".replace(".", ",") if pd.notna(a_val) else "N/A",
+            "Maisons : variation": f"{m_val:+.2f} %".replace(".", ",") if pd.notna(m_val) else "N/A",
+            "Appartements : variation": f"{a_val:+.2f} %".replace(".", ",") if pd.notna(a_val) else "N/A",
         })
 
     h1_rows.append({
         "Mois": "Médiane prix S1 (ajustement)",
-        "Maisons : variation prix": f"{summary_stats['Maison']['median_h1']:+.2f} %".replace(".", ","),
-        "Appartements : variation prix": f"{summary_stats['Appartement']['median_h1']:+.2f} %".replace(".", ","),
+        "Maisons : variation": f"{summary_stats['Maison']['median_h1']:+.2f} %".replace(".", ","),
+        "Appartements : variation": f"{summary_stats['Appartement']['median_h1']:+.2f} %".replace(".", ","),
     })
     h1_rows.append({
         "Mois": "Médiane volume S1 (ajustement)",
-        "Maisons : variation prix": f"{summary_stats['Maison']['median_vol_h1']:+.2f} %".replace(".", ","),
-        "Appartements : variation prix": f"{summary_stats['Appartement']['median_vol_h1']:+.2f} %".replace(".", ","),
+        "Maisons : variation": f"{summary_stats['Maison']['median_vol_h1']:+.2f} %".replace(".", ","),
+        "Appartements : variation": f"{summary_stats['Appartement']['median_vol_h1']:+.2f} %".replace(".", ","),
     })
 
     for type_local in ["Maison", "Appartement"]:
@@ -411,6 +414,13 @@ def afficher_synthese():
         fig_volume_comparaison.update_yaxes(tickformat=",.0f")
         st.plotly_chart(fig_volume_comparaison, width="stretch", key="monthly-volume-by-type")
 
+    st.markdown("""
+1. **Volumes mensuels (janv. 2025 – juin 2026) :** L’activité reste rythmée par une saisonnalité marquée 
+(creux hivernaux et pics printaniers/estivaux), mais révèle au S1 2026 une divergence nette : les transactions 
+reculent sur les maisons (**−4,61 %** en médiane des variations mensuelles sur un an) alors qu’elles progressent 
+sur les appartements (**+2,10 %**). Avec le coefficient β = 0,25, le scénario ajusté par les volumes prévoit 
+également une baisse de **1,15 % du prix médian des maisons** au second semestre 2026 (voir les prévisions).
+""")
     with tab_vol_maison:
         df_vol_maison = df_mensuel[df_mensuel["type_local"] == "Maison"]
         fig_volume_maison = px.bar(
@@ -470,9 +480,15 @@ def afficher_synthese():
     fig_saisonnier.update_yaxes(tickformat=",.0f")
     st.plotly_chart(fig_saisonnier, width="stretch", key="seasonality-prices")
 
+    st.markdown("""
+    2. **Profil saisonnier des prix (2022–2025) :** Normalisés sur une base 100 annuelle, les prix
+    médians au m² atteignent leur point haut en été (notamment en juillet pour les maisons) et leur point 
+    bas en début d’année, justifiant l’ancrage sur le même mois de l’année précédente pour les prévisions.
+    """)
+
     st.header("Évolution des prix")
 
-    st.subheader("Prix médian transactionnel au m² — évolution annuelle")
+    st.subheader("Prix médian transactionnel au m² — années complètes 2022–2025")
     fig_annuel = px.line(
         df_prix_annee_par_type,
         x="annee",
@@ -489,6 +505,14 @@ def afficher_synthese():
     fig_annuel.update_layout(yaxis_tickformat=",.0f")
     st.plotly_chart(fig_annuel, width="stretch", key="annual-prices-by-type")
 
+    st.markdown("""
+    3. **Évolution annuelle des prix médians (2022–2025) :** Après le repli observé entre 2022 et 2024, 
+    les prix annuels amorcent une stabilisation. Plus précisément, les courbes mensuelles montrent qu’en 2025, 
+    les prix médians des appartements restent relativement stables toute l’année, tandis que ceux des 
+    maisons commencent à progresser graduellement. Les appartements demeurent plus chers que les maisons, 
+    un écart cohérent avec le lien entre densité de population et prix immobiliers souligné par l’Insee.
+    """)
+
     col_p_maison, col_p_appt = st.columns(2)
     with col_p_maison:
         st.subheader("Maisons — par mois (2025–juin 2026)")
@@ -504,6 +528,16 @@ def afficher_synthese():
         fig_maison.update_layout(yaxis_tickformat=",.0f")
         fig_maison.update_xaxes(dtick="M1", tickformat="%b\n%Y")
         st.plotly_chart(fig_maison, width="stretch", key="monthly-house-prices")
+
+    st.markdown("""
+    4. **Prix mensuels récents (janv. 2025 – juin 2026) :** Sur les 18 derniers mois observés, les 
+    prix médians affichent une légère hausse au S1 2026 (**+1,50 %** pour les maisons, **+1,62 %** 
+    pour les appartements), mais la baisse simultanée des volumes de ventes sur les maisons (−4,61 %) 
+    signale un phénomène qu'on appelle un effet de composition plutôt qu’un véritable rebond du marché:
+    lorsque les ménages dépendants du crédit se retirent des biens d’entrée de gamme ou énergivores, les
+    transactions restantes se concentrent sur des maisons plus qualitatives financées par un fort apport,
+    ce qui tire mécaniquement le prix médian vers le haut sans que la valeur intrin­sèque des biens n’augmente.
+    """)
 
     with col_p_appt:
         st.subheader("Appartements — par mois (2025–juin 2026)")
@@ -522,11 +556,27 @@ def afficher_synthese():
 
     with st.expander("Méthode, sources et limites"):
         st.markdown("""
-**Méthode transactionnelle.** Chaque `id_mutation` constitue une observation :
-la valeur de la mutation (`MAX(valeur_fonciere)`) est rapportée à la somme
-des surfaces bâties positives de cette mutation. Les mutations mixtes
-(maisons et appartements) sont incluses dans le total et la médiane « tous types »,
-mais exclues des volumes et médianes par type afin d'éviter tout double comptage.
+**Méthode transactionnelle.** Chaque acte de vente (`id_mutation`) est agrégé en une seule
+observation afin d’éviter tout double comptage lorsque plusieurs biens de type maison ou appartement
+(par exemple deux appartements) figurent sur des lignes distinctes d’un même acte avec le même prix
+global répété. La valeur retenue pour la transaction (`MAX(valeur_fonciere)`) est ainsi rapportée une
+seule fois à la somme des surfaces bâties positives (`SUM(surface_reelle_bati)`) des maisons et
+appartements de cette mutation. *(Lorsque plusieurs montants différents figurent sous un même
+`id_mutation`, seule la valeur maximale est retenue au numérateur.)*
+Par exemple, la mutation suivante à Tassin-la-Demi-Lune comporte deux lignes,
+toutes deux de type « Appartement » :
+
+| Mutation | Type | Valeur de vente | Surface construite | Pièces |
+|---|---|---:|---:|---:|
+| 2026-412253 | Appartement | 171 000 € | 58 m² | 2 |
+| 2026-412253 | Appartement | 171 000 € | 66 m² | 3 |
+
+Le volume est dénombré après regroupement par `id_mutation` : cet identifiant
+compte donc pour une seule mutation d’appartement, et non pour deux lignes.
+Pour le prix médian au m², le script agrège les lignes de la mutation :
+171 000 € (`MAX`) divisés par 124 m² (`58 + 66`), soit environ 1 379 €/m².
+La mutation est donc incluse dans les indicateurs d’appartements, et non exclue
+comme une mutation mixte.
 
 **Sources.** Données de ventes DVF (DGFiP), [mises à disposition sur
 data.gouv.fr](https://www.data.gouv.fr/datasets/statistiques-dvf/), issues
@@ -700,6 +750,13 @@ volumes S1.
         )
         st.plotly_chart(fig_prevision, width="stretch", key=cle_graphique)
 
+        if type_local == "Maison":
+            st.markdown("""
+5. **Trajectoires prévisionnelles (juil. – déc. 2026) :** Les courbes projetées encadrent l’atterrissage
+du second semestre : l’ajustement par les volumes anticipe un léger repli sur les maisons (**−1,15 %**,
+cohérent avec le recul observé au T3 2026 par l’INSEE), tandis que la référence saisonnière reste le scénario
+directeur sur les appartements.
+""")
 
     with st.expander("Note sur le calcul des prévisions"):
         st.markdown(r"""
@@ -769,3 +826,30 @@ Chacune des trois estimations pour juillet 2026 part de la **médiane observée 
    $$\hat{P}^{\text{vol}}_{7, 2026} = 2\,444,4444\dots \times \left(1 - 0,011534\right) = 2\,444,4444\dots \times 0,988466 = \mathbf{2\,416,25\text{ €/m}^2}$$
 
    """)
+
+    st.header("Conclusion pour le second semestre 2026")
+    st.markdown("""
+### 1. Bilan de la validation rétrospective (2023–2025)
+
+Le tableau de validation ci-dessus compare la référence et les ajustements par les prix
+et les volumes sur 18 mois, séparément pour chaque type de bien. Un MAPE plus faible
+indique une erreur moyenne plus faible sur ce backtest ; cela ne démontre ni un lien
+causal ni une capacité prédictive générale.
+
+### 2. Confrontation au troisième trimestre 2026
+
+Pour les maisons, le scénario ajusté par les volumes prévoit une baisse de **1,15 %**
+sur un an. Le chiffre INSEE publié pour le troisième trimestre 2026 fait état d’une
+baisse de **1,30 %** : l’évolution observée est donc **0,15 point de pourcentage
+plus négative** que la prévision, tout en étant proche en ampleur.
+
+Cette comparaison est encourageante, mais indicative : l’indicateur INSEE et le prix
+médian transactionnel calculé à partir des DVF ne reposent pas nécessairement sur le
+même périmètre ni la même méthode. Elle ne constitue pas, à elle seule, une validation
+générale du modèle. Les estimations du quatrième trimestre restent des prévisions.
+
+### 3. Limites méthodologiques
+
+* **Profondeur historique :** l’évaluation repose sur trois années de backtest (18 mois) et un coefficient d’ajustement volume fixé à l’avance ($\\beta = 0,25$).
+* **Complémentarité des sources :** les prévisions DVF doivent être lues conjointement avec les indicateurs de crédit et les baromètres de compromis.
+    """)
