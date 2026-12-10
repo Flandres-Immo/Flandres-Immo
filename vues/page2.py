@@ -6,12 +6,11 @@ import plotly.express as px
 import pydeck as pdk
 import streamlit as st
 
-from vues.accueil import get_connection, villes
-
+from vues.accueil import ErreurTableAbsente, get_connection, villes
 
 @st.cache_data
 def charger_geojson_communes():
-    chemin_geojson = Path(__file__).resolve().parents[1] / "communes.geojson"
+    chemin_geojson = Path(__file__).resolve().parents[1] / "Data" / "communes.geojson"
     with chemin_geojson.open(encoding="utf-8") as fichier:
         return json.load(fichier)
 
