@@ -4,7 +4,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from vues.accueil import ErreurTableAbsente, get_connection
+from vues.accueil import ErreurTableAbsente, get_connection, message_table_absente
 
 NOMS_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin",
              "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
@@ -184,7 +184,7 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
             ORDER BY mois
         """).df()
     except ErreurTableAbsente:
-        st.info("Pour créer la vue de la page 4, exécutez le script Analyse/script_analyses.py.")
+        st.info(message_table_absente("taux de crédit et transactions"))
     else:
         if type_bien != "Tous":
             df_taux_transactions = df_taux_transactions[["mois", "taux_credit_pct"]].merge(
@@ -418,7 +418,7 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
     try:
         con.execute("SELECT 1 FROM revenus_geographie_page4 LIMIT 0")
     except ErreurTableAbsente:
-        st.info("Les graphiques de revenus et le simulateur seront disponibles après actualisation des vues de la page 4 dans DuckDB.")
+        st.info(message_table_absente("graphiques de revenus et simulateur"))
         return
 
     st.header("Prix et revenus selon le territoire")
@@ -444,7 +444,7 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
             ORDER BY ville.type_local, ville.code_commune
         """).df()
     except ErreurTableAbsente:
-        st.info("Exécutez Analyse/script_analyses.py pour créer la vue des prix et des revenus.")
+        st.info(message_table_absente("prix et revenus par commune"))
     else:
         st.caption(
             "Un point par commune et type de logement, avec au moins 20 ventes. "
@@ -525,7 +525,7 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
                 ORDER BY type_local, ABS(ecart_pct) DESC, code_commune
             """, [type_bien, type_bien]).df()
         except ErreurTableAbsente:
-            st.info("Exécutez Analyse/script_analyses.py pour créer le classement des écarts.")
+            st.info(message_table_absente("classement des écarts"))
         else:
             classement = ecarts if type_bien == "Tous" else ecarts.drop(columns="type_local")
             st.dataframe(
@@ -574,7 +574,7 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
             ORDER BY ville, type_local
         """).df()
     except ErreurTableAbsente:
-        st.info("Exécutez Analyse/script_analyses.py pour créer la vue du zoom prix et revenus.")
+        st.info(message_table_absente("zoom prix et revenus"))
     else:
         types_logement = ["Appartement", "Maison"] if type_bien == "Tous" else [type_bien]
         points_zoom = _filtrer_biens(zoom_revenus, type_bien)
@@ -655,7 +655,7 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
             ORDER BY ville, code_commune, annee_debut
         """).df()
     except ErreurTableAbsente:
-        st.info("Exécutez Analyse/script_analyses.py pour créer la vue des trajectoires.")
+        st.info(message_table_absente("trajectoires à revenu fixe"))
     else:
         donnees_type = _filtrer_biens(trajectoires, type_bien)
         if ville_selectionnee is not None:
@@ -795,7 +795,7 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
             ORDER BY ville, mois
         """, [duree_emprunt]).df()
     except ErreurTableAbsente:
-        st.info("Exécutez Analyse/script_analyses.py pour actualiser la vue de capacité d’emprunt.")
+        st.info(message_table_absente("capacité d’emprunt"))
     else:
         annees_emprunt = sorted(capacites["mois"].dt.year.unique().tolist())
         annee_surface = annee.selectbox(
@@ -826,7 +826,7 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
             """, [f"{annee_surface}-{mois_surface:02d}-01", duree_emprunt,
                   type_bien, type_bien, ville_selectionnee, ville_selectionnee]).df()
         except ErreurTableAbsente:
-            st.info("Exécutez Analyse/script_analyses.py pour créer la vue des surfaces achetables.")
+            st.info(message_table_absente("surfaces achetables"))
             return
         else:
             if revenu_personnel is not None:
