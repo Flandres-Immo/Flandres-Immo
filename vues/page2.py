@@ -690,14 +690,13 @@ def afficher_top10_flop10(df, statistique):
 #  Fonction principale
 # ---------------------------
 
-def afficher_achat(city, type_local, year_range):
+def afficher_achat(city, type_local):
     '''
         Affiche les analyses de la page 2
 
         Args:
          - city (str): La ville sélectionnée par l'utilisateur.
          - prop_type (str): Le type de bien sélectionné par l'utilisateur.
-         - year_range (tuple): La plage d'années sélectionnée par l'utilisateur.
     '''
 
     # Filtre en fonction des sélections de l'utilisateur

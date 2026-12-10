@@ -154,7 +154,6 @@ with st.sidebar:
     city_options = ["11 départements", "Les 10 plus grandes villes"] + df_cities["ville"].tolist()
     selected_city = st.selectbox("Choisir les villes", city_options, key="city")
     prop_type = st.radio("Type de bien", ["Tous", "Appartement", "Maison"], key="type_local")
-    year_range = st.slider("Période d'analyse", 2019, 2025, (2019, 2025), key="year_range")
     st.divider()
     st.info("💡 **Un regard sur les métropoles**\n\nComparez prix, loyers et revenus sur les 10 plus grandes villes de France.")
     st.caption("**SOURCES DE DONNÉES**\nDVF • Carte des loyers • INSEE Filosofi")
@@ -277,7 +276,7 @@ with page1:
     afficher_synthese()
 
 with page2:
-    afficher_achat(selected_city, prop_type, year_range)
+    afficher_achat(selected_city, prop_type)
 
 with page3:
     afficher_locatif(prop_type)

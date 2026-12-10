@@ -19,7 +19,7 @@ def _filtrer_periode(donnees, periode, colonne="mois"):
 
 
 def _choisir_periode(con):
-    """Curseur mois par mois propre à la page 4, indépendant du curseur de la barre latérale.
+    """Curseur mois par mois propre à la page 4.
 
     Les bornes viennent des données (premier et dernier mois de la vue mensuelle).
     Renvoie (premier mois, dernier mois), ou None si la vue n'existe pas encore.
@@ -155,9 +155,8 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
     st.caption(f"Filtres actifs · Ville : {filtre_ville} · Type de bien : {type_bien}{texte_filtre_periode}.")
     if periode is not None:
         st.caption(
-            "Ce curseur filtre les courbes mensuelles de cette page, simulateur compris. Le curseur de la barre "
-            "latérale ne s’applique pas ici. Les analyses prix–revenus et les trajectoires gardent leur période "
-            "fixe, indiquée sous chaque graphique."
+            "Ce curseur filtre les courbes mensuelles de cette page, simulateur compris. Les analyses "
+            "prix–revenus et les trajectoires gardent leur période fixe, indiquée sous chaque graphique."
         )
     st.header("Le crédit et le marché immobilier")
     st.markdown(
