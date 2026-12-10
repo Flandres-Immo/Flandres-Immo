@@ -247,3 +247,170 @@ noms_communes = (
               afficher_valeur(commune["loyer_moyen_appartements"]))
      st.metric("Rendement appartements (%)",
               afficher_valeur(commune["rendement_appartements"]))
+=====================================================================================================================================================
+# ==========================================
+# 3.RENDEMENT LOCATIF : MAISONS ET APPARTEMENTS
+# ==========================================
+ 
+    # ==========================================
+    # GRAPHIQUES : RENDEMENT LOCATIF
+    # ==========================================
+
+    # Récupération des données
+    df_rendement = con.execute("""
+        SELECT
+            code_commune,
+            nom_commune,
+            rendement_maisons,
+            rendement_appartements
+        FROM rendement_locatif
+    """).df()
+
+    # Préparation des codes INSEE
+    df_rendement["code_commune"] = (
+        df_rendement["code_commune"]
+        .astype(str)
+        .str.strip()
+        .str.zfill(5)
+    )
+
+    # Extraction du département
+    df_rendement["code_departement"] = (
+        df_rendement["code_commune"].str[:2]
+    )
+
+    # Sélection des 10 départements
+    departements_selectionnes = [
+        "13", "31", "33", "34", "35",
+        "44", "59", "62", "69", "75"
+    ]
+
+    df_rendement = df_rendement[
+        df_rendement["code_departement"].isin(departements_selectionnes)
+    ].copy()
+
+    # Noms des départements
+    noms_departements = {
+        "13": "Bouches-du-Rhône",
+        "31": "Haute-Garonne",
+        "33": "Gironde",
+        "34": "Hérault",
+        "35": "Ille-et-Vilaine",
+        "44": "Loire-Atlantique",
+        "59": "Nord",
+        "62": "Pas-de-Calais",
+        "69": "Rhône",
+        "75": "Paris"
+    }
+
+    df_rendement["nom_departement"] = (
+        df_rendement["code_departement"].map(noms_departements)
+    )
+
+    # Deux colonnes côte à côte
+    col1, col2 = st.columns(2)
+
+    # ==========================================
+    # GRAPHIQUE 1 : MAISONS
+    # ==========================================
+
+    with col1:
+
+        st.subheader("Rendement locatif des maisons")
+
+        df_maisons = df_rendement.dropna(
+            subset=["rendement_maisons"]
+        ).copy()
+
+        fig_maisons = px.strip(
+            df_maisons,
+            x="nom_departement",
+            y="rendement_maisons",
+            color="nom_departement",
+            hover_name="nom_commune",
+            hover_data={
+                "code_commune": True,
+                "rendement_maisons": ":.2f"
+            },
+            labels={
+                "nom_departement": "Département",
+                "rendement_maisons": "Rendement locatif (%)"
+            }
+        )
+
+        fig_maisons.update_traces(
+            marker=dict(size=5, opacity=0.65)
+        )
+
+        fig_maisons.update_layout(
+            height=550,
+            showlegend=False,
+            xaxis_title="Département",
+            yaxis_title="Rendement locatif (%)",
+            xaxis_tickangle=-45,
+            yaxis=dict(
+                range=[5, 25],
+                dtick=5,
+                ticksuffix="%"
+            )
+        )
+
+        st.plotly_chart(
+            fig_maisons,
+            use_container_width=True
+        )
+
+    # ==========================================
+    # GRAPHIQUE 2 : APPARTEMENTS
+    # ==========================================
+
+    with col2:
+
+        st.subheader("Rendement locatif des appartements")
+
+        df_appartements = df_rendement.dropna(
+            subset=["rendement_appartements"]
+        ).copy()
+
+        fig_appartements = px.strip(
+            df_appartements,
+            x="nom_departement",
+            y="rendement_appartements",
+            color="nom_departement",
+            hover_name="nom_commune",
+            hover_data={
+                "code_commune": True,
+                "rendement_appartements": ":.2f"
+            },
+            labels={
+                "nom_departement": "Département",
+                "rendement_appartements": "Rendement locatif (%)"
+            }
+        )
+
+        fig_appartements.update_traces(
+            marker=dict(size=5, opacity=0.65)
+        )
+
+        fig_appartements.update_layout(
+            height=550,
+            showlegend=False,
+            xaxis_title="Département",
+            yaxis_title="Rendement locatif (%)",
+            xaxis_tickangle=-45,
+            yaxis=dict(
+                range=[5, 35],
+                tickmode="array",
+                tickvals=[5, 15, 25, 35],
+                ticksuffix="%"
+            )
+        )
+
+        st.plotly_chart(
+            fig_appartements,
+            use_container_width=True
+        )
+    with st.expander("📊 Voir l'analyse du graphique"):
+     st.write(""" 
+    Ce graphique permet de comparer les prix immobiliers et les rendements locatifs des communes du Nord et du Pas-de-Calais. Les communes situées en haut à gauche sont particulièrement intéressantes : leurs prix sont plus faibles et leur rendement locatif est plus élevé. Elles peuvent représenter des possibilités d'investissement intéressantes, sous réserve de vérifier le nombre de ventes.
+    """)    
