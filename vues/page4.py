@@ -1,9 +1,59 @@
+import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
 from vues.accueil import ErreurTableAbsente, get_connection
+
+NOMS_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin",
+             "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+
+
+def _filtrer_periode(donnees, periode, colonne="mois"):
+    """Garde les mois compris dans la période (premier mois, dernier mois) choisie avec le curseur de la page 4."""
+    if periode is None or donnees.empty:
+        return donnees
+    mois = pd.to_datetime(donnees[colonne]).dt.to_period("M").dt.to_timestamp()
+    return donnees.loc[mois.between(periode[0], periode[1])].copy()
+
+
+def _choisir_periode(con):
+    """Curseur mois par mois propre à la page 4, indépendant du curseur de la barre latérale.
+
+    Les bornes viennent des données (premier et dernier mois de la vue mensuelle).
+    Renvoie (premier mois, dernier mois), ou None si la vue n'existe pas encore.
+    """
+    try:
+        bornes = con.execute("""
+            SELECT MIN(mois) AS debut, MAX(mois) AS fin
+            FROM taux_et_transactions_mensuels
+        """).df()
+    except ErreurTableAbsente:
+        return None
+    if bornes.empty or bornes.isna().any(axis=None):
+        return None
+    debut = pd.Timestamp(bornes.iloc[0, 0]).to_period("M").to_timestamp()
+    fin = pd.Timestamp(bornes.iloc[0, 1]).to_period("M").to_timestamp()
+    mois_disponibles = list(pd.date_range(debut, fin, freq="MS"))
+    if len(mois_disponibles) < 2:
+        return None
+    return st.select_slider(
+        "Période des courbes mensuelles",
+        options=mois_disponibles,
+        value=(mois_disponibles[0], mois_disponibles[-1]),
+        format_func=lambda m: m.strftime("%m/%Y"),
+        key="periode_page4",
+    )
+
+
+def _texte_periode(donnees, colonne="mois"):
+    """Libellé du premier au dernier mois réellement affichés, par exemple « Juillet 2021 à décembre 2025 »."""
+    mois = pd.to_datetime(donnees[colonne]).dropna()
+    if mois.empty:
+        return "Aucun mois"
+    debut, fin = mois.min(), mois.max()
+    return f"{NOMS_MOIS[debut.month - 1].capitalize()} {debut.year} à {NOMS_MOIS[fin.month - 1]} {fin.year}"
 
 
 def _simuler_revenu_personnel(donnees, revenu_mensuel, duree_annees):
@@ -55,6 +105,41 @@ def _transactions_par_type(con, type_bien, par_ville=False):
     """, [type_bien]).df()
 
 
+def _afficher_position_ville(con, ville, type_bien):
+    """Écart de la ville choisie et son rang parmi toutes les communes, classées comme le tableau des 20 écarts."""
+    position = con.execute("""
+        WITH rangs AS (
+            SELECT code_commune, type_local, ecart_pct,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY type_local ORDER BY ABS(ecart_pct) DESC, code_commune
+                   ) AS rang,
+                   COUNT(*) OVER (PARTITION BY type_local) AS nb_communes
+            FROM ecarts_prix_revenus_par_commune
+        )
+        SELECT z.type_local, r.ecart_pct, r.rang, r.nb_communes
+        FROM ecarts_prix_revenus_zoom_villes AS z
+        JOIN rangs AS r
+          ON r.code_commune = z.code_commune AND r.type_local = z.type_local
+        WHERE z.ville = ? AND (? = 'Tous' OR z.type_local = ?)
+        ORDER BY z.type_local
+    """, [ville, type_bien, type_bien]).df()
+
+    if position.empty:
+        st.markdown(
+            f"**{ville}.** Pas assez de ventes (au moins 20) entre juillet 2021 et juin 2022 "
+            "pour calculer un écart."
+        )
+        return
+    for ligne in position.itertuples():
+        direction = "au-dessus" if ligne.ecart_pct >= 0 else "en dessous"
+        rang = "1er" if ligne.rang == 1 else f"{ligne.rang}e"
+        st.markdown(
+            f"**{ville} ({ligne.type_local.lower()}).** Le prix observé est "
+            f"**{abs(ligne.ecart_pct):.1f} % {direction} du prix estimé** · "
+            f"{rang} plus grand écart sur {ligne.nb_communes} communes."
+        )
+
+
 def _afficher_revenus(con, ville_selectionnee, type_bien):
 
     st.markdown(
@@ -62,8 +147,18 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
         "Elle suit ensuite le poids du prix au m² à revenu fixe et se termine par un simulateur "
         "pour estimer la surface qu’un budget d’emprunt permettrait d’acheter."
     )
+    periode = _choisir_periode(con)
     filtre_ville = ville_selectionnee or "Toutes les villes"
-    st.caption(f"Filtres actifs · Ville : {filtre_ville} · Type de bien : {type_bien}.")
+    texte_filtre_periode = (
+        f" · Période : {periode[0]:%m/%Y} à {periode[1]:%m/%Y}" if periode is not None else ""
+    )
+    st.caption(f"Filtres actifs · Ville : {filtre_ville} · Type de bien : {type_bien}{texte_filtre_periode}.")
+    if periode is not None:
+        st.caption(
+            "Ce curseur filtre les courbes mensuelles de cette page, simulateur compris. Le curseur de la barre "
+            "latérale ne s’applique pas ici. Les analyses prix–revenus et les trajectoires gardent leur période "
+            "fixe, indiquée sous chaque graphique."
+        )
     st.header("Le crédit et le marché immobilier")
     st.markdown(
         "Comparez mois par mois le **nombre de ventes**, le **prix moyen au m²** et le **taux de crédit**. "
@@ -97,8 +192,9 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
                 _transactions_par_type(con, type_bien)[["mois", "nb_transactions"]], on="mois", how="left"
             )
             df_taux_transactions["nb_transactions"] = df_taux_transactions["nb_transactions"].fillna(0)
+        df_taux_transactions = _filtrer_periode(df_taux_transactions, periode)
         st.caption(
-            "Juillet 2021 à juin 2026 · Ensemble des 11 départements couverts. "
+            f"{_texte_periode(df_taux_transactions)} · Ensemble des 11 départements couverts. "
             "Ventes du type choisi, comptées par mutation. Ce graphique sert de référence aux courbes par ville."
         )
         fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.08)
@@ -126,19 +222,23 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
         fig.update_yaxes(title_text="Taux de crédit (%)", row=2, col=1)
         fig.update_xaxes(tickformat="%m/%Y", hoverformat="%m/%Y")
         fig.update_layout(height=520, hovermode="x unified", showlegend=False)
-        st.plotly_chart(fig, width="stretch")
+        if df_taux_transactions.empty:
+            st.info("Aucune donnée sur la période choisie.")
+        else:
+            st.plotly_chart(fig, width="stretch")
 
     st.subheader("Transactions mensuelles par ville")
-    st.caption(
-        "Juillet 2021 à juin 2026 · Dix villes sélectionnées. "
-        "Les arrondissements de Paris, Lyon et Marseille sont regroupés par ville."
-    )
 
     df_villes = con.execute("""
         SELECT ville, mois, nb_transactions, taux_credit_pct
         FROM taux_et_transactions_mensuels_par_ville
         ORDER BY ville, mois
     """).df()
+    df_villes = _filtrer_periode(df_villes, periode)
+    st.caption(
+        f"{_texte_periode(df_villes)} · Dix villes sélectionnées. "
+        "Les arrondissements de Paris, Lyon et Marseille sont regroupés par ville."
+    )
 
     df_villes_filtrees = df_villes
     if type_bien != "Tous":
@@ -193,7 +293,6 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
     st.plotly_chart(fig_villes, width="stretch")
 
     st.subheader("Prix moyen au m² et taux de crédit")
-    st.caption("Juillet 2021 à juin 2026 · Référence pour les 11 départements couverts, selon le type de bien choisi.")
 
     df_prix_m2 = con.execute("""
         SELECT mois, type_local, prix_moyen_m2,
@@ -201,6 +300,10 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
         FROM taux_et_prix_m2_mensuels
         ORDER BY mois, type_local
     """).df()
+    df_prix_m2 = _filtrer_periode(df_prix_m2, periode)
+    st.caption(
+        f"{_texte_periode(df_prix_m2)} · Référence pour les 11 départements couverts, selon le type de bien choisi."
+    )
 
     courbes_prix = px.line(
         _filtrer_biens(df_prix_m2, type_bien),
@@ -242,13 +345,12 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
     fig_prix.update_yaxes(title_text="Taux de crédit (%)", row=2, col=1)
     fig_prix.update_xaxes(tickformat="%m/%Y")
     fig_prix.update_layout(height=600)
-    st.plotly_chart(fig_prix, width="stretch")
+    if df_prix_m2.empty:
+        st.info("Aucune donnée sur la période choisie.")
+    else:
+        st.plotly_chart(fig_prix, width="stretch")
 
     st.subheader("Prix moyen au m² par ville et taux de crédit")
-    st.caption(
-        "Juillet 2021 à juin 2026 · Dix villes sélectionnées. "
-        "Les arrondissements de Paris, Lyon et Marseille sont regroupés par ville."
-    )
 
     df_prix_villes = con.execute("""
         SELECT ville, mois, type_local, prix_moyen_m2,
@@ -256,6 +358,11 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
         FROM taux_et_prix_m2_mensuels_par_ville
         ORDER BY ville, mois, type_local
     """).df()
+    df_prix_villes = _filtrer_periode(df_prix_villes, periode)
+    st.caption(
+        f"{_texte_periode(df_prix_villes)} · Dix villes sélectionnées. "
+        "Les arrondissements de Paris, Lyon et Marseille sont regroupés par ville."
+    )
 
     df_prix_villes_filtrees = _filtrer_biens(df_prix_villes, type_bien)
     if ville_selectionnee is not None:
@@ -403,10 +510,9 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
         st.plotly_chart(fig_revenus, width="stretch")
 
         st.subheader("Les 20 plus grands écarts entre prix et revenus")
-        st.caption(
-            "Revenus 2021 et ventes de juillet 2021 à juin 2022 · "
-            f"{ville_selectionnee or '11 départements'}."
-        )
+        # Le classement porte toujours sur les 11 départements : filtré sur une ville,
+        # il ne contiendrait qu'une ligne par type de bien (la ville elle-même).
+        st.caption("Revenus 2021 et ventes de juillet 2021 à juin 2022 · 11 départements.")
         try:
             ecarts = con.execute("""
                 SELECT commune, code_commune, code_departement, type_local,
@@ -414,16 +520,11 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
                        ecart_pct, nb_ventes_utilisables
                 FROM ecarts_prix_revenus_par_commune AS e
                 WHERE (? = 'Tous' OR e.type_local = ?)
-                  AND (? IS NULL OR EXISTS (
-                    SELECT 1 FROM ecarts_prix_revenus_zoom_villes AS z
-                    WHERE z.ville = ? AND z.code_commune = e.code_commune
-                      AND z.type_local = e.type_local
-                  ))
                 QUALIFY ROW_NUMBER() OVER (
                     PARTITION BY type_local ORDER BY ABS(ecart_pct) DESC, code_commune
                 ) <= 20
                 ORDER BY type_local, ABS(ecart_pct) DESC, code_commune
-            """, [type_bien, type_bien, ville_selectionnee, ville_selectionnee]).df()
+            """, [type_bien, type_bien]).df()
         except ErreurTableAbsente:
             st.info("Exécutez Analyse/script_analyses.py pour créer le classement des écarts.")
         else:
@@ -452,6 +553,8 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
                     f"pour la catégorie {bien.lower()} : le prix observé est "
                     f"**{abs(premier['ecart_pct']):.1f} % {direction} du prix estimé**."
                 )
+            if ville_selectionnee is not None:
+                _afficher_position_ville(con, ville_selectionnee, type_bien)
             st.markdown("""
 #### Comment lire le tableau
 
@@ -759,7 +862,7 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
             )
 
         st.subheader("Évolution mensuelle de la surface achetable et du prix au m²")
-        taux_emprunt = capacites.drop_duplicates("mois").sort_values("mois")
+        taux_emprunt = _filtrer_periode(capacites.drop_duplicates("mois").sort_values("mois"), periode)
         taux_trace = go.Scatter(
             x=taux_emprunt["mois"],
             y=taux_emprunt["taux_annuel_pct"],
@@ -779,14 +882,15 @@ def _afficher_revenus(con, ville_selectionnee, type_bien):
                 WHERE ville = ? AND duree_annees = ? AND (? = 'Tous' OR type_local = ?)
                 ORDER BY territoire, type_local, mois
             """, [ville_selectionnee, duree_emprunt, type_bien, type_bien]).df()
+            historique_surface = _filtrer_periode(historique_surface, periode)
             if historique_surface.empty:
-                st.info("Aucune donnée de simulation pour cette ville.")
+                st.info("Aucune donnée de simulation pour cette ville sur la période choisie.")
                 return
             if revenu_personnel is not None:
                 historique_surface = _simuler_revenu_personnel(historique_surface, revenu_personnel, duree_emprunt)
             st.caption(
                 f"{ville_selectionnee} · {type_bien} · Prêt sur {duree_emprunt} ans · "
-                "Juillet 2021 à juin 2026. Les mois avec moins de 20 ventes laissent un blanc."
+                f"{_texte_periode(historique_surface)}. Les mois avec moins de 20 ventes laissent un blanc."
             )
             fig_emprunt = make_subplots(
                 rows=3, cols=1, shared_xaxes=True, vertical_spacing=0.07,

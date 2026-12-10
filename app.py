@@ -284,7 +284,8 @@ with page3:
 
 with page4:
     afficher_revenus(
-        ville_selectionnee=None if selected_city == city_options[0] else selected_city,
+        # Les deux premiers choix ("11 départements", "Les 10 plus grandes villes") ne filtrent pas de ville
+        ville_selectionnee=None if selected_city in city_options[:2] else selected_city,
         type_bien=prop_type,
     )
 
