@@ -256,13 +256,13 @@ div[data-testid="stTabs"] [role="tab-border"] {
 """, unsafe_allow_html=True)
 
 page1, page2, page3, page4 = st.tabs([
-    "📊 Synthèse",
+    "📊 Synthèse & Perspectives",
     "🔍 Focus sur les villes",
     "💰 Locatif & Rentabilité",
     "📈 Corrélations & Taux d'emprunt"
 ])
 # page1, page2, page3, page4 = st.tabs([
-#     "📊 Synthèse",
+#     "📊 Synthèse & Perspectives",
 #     "🔍 Focus sur les villes",
 #     "💰Locatif & Rentabilité",
 #     "📈 Corrélations & Taux d'emprunt"
