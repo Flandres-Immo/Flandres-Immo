@@ -78,6 +78,9 @@ Toutes les données sont ici :
 - lancer le script : Database/sync_snowflake.py
   (cela copie les tables et les vues DuckDB dans Snowflake, lues par l'app en ligne)
 
+La version locale est accessible à l'adresse locale : [http://localhost:8501/](http://localhost:8501/)<br>
+La version déployée est accessible à l'URL : [https://flandres-immo.streamlit.app/](https://flandres-immo.streamlit.app/)
+
 ## Snowflake
 
 L'app lit ses données dans Snowflake (base `FLANDRES_IMMO`, schéma `DASHBOARD`).
