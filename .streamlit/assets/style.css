@@ -74,10 +74,6 @@ div[data-testid="stMetricValue"] {
     background-color: #68856F !important;
 }
 /* =================================
-   ONGLETS - FLANDRES-IMMO
-================================= */
-
-/* =================================
    FOND GENERAL - TOUTE LA PAGE
 ================================= */
 
@@ -104,7 +100,7 @@ header[data-testid="stHeader"] {
     object-fit: cover;
     border-radius: 20px ;
 }
-/*==========================================================================================================================*/
+
 [data-testid="stSidebarCollapseButton"] {
     display: none
 }
@@ -112,8 +108,6 @@ header[data-testid="stHeader"] {
 [data-testid="stSidebarHeader"] {
     height: 2px;
 }
-/*=================================================================================*/
-
 /* =====================================
    LOGO FLANDRES-IMMO - SIDEBAR
 ===================================== */
