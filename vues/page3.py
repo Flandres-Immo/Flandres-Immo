@@ -56,7 +56,7 @@ def afficher_locatif(prop_type: str):
     df_tableau = df_tableau.sort_values("code_departement")
 
 # Titre
-    st.subheader("Évolution des prix de vente et des loyers par département")
+    st.subheader("Comparaison des prix de vente et des loyers par département")
     fig = make_subplots(specs=[[{"secondary_y": True}]])
 
     x = df_tableau["code_departement"].astype(str)
@@ -348,7 +348,7 @@ def afficher_locatif(prop_type: str):
 # ==========================================
     
 
-    st.subheader("Rendement locatif des maisons")
+    st.subheader("Rendement locatif des maisons par département")
 
     df_maisons = df_rendement.dropna(
       subset=["rendement_maisons"]
@@ -384,7 +384,7 @@ def afficher_locatif(prop_type: str):
 # GRAPHIQUE 2 : RENDEMENT DES APPARTEMENTS
 # ==========================================
 
-    st.subheader("Rendement locatif des appartements")
+    st.subheader("Rendement locatif des appartements par département")
 
     df_appartements = df_rendement.dropna(
         subset=["rendement_appartements"]
