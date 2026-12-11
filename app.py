@@ -1,3 +1,5 @@
+import logging
+
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -7,6 +9,7 @@ from vues.page1 import afficher_synthese
 from vues.page2 import afficher_achat
 from vues.page3 import afficher_locatif
 from vues.page4 import afficher_revenus
+from vues.accueil import decrire_erreur
 from streamlit_extras.stylable_container import stylable_container
 
 
@@ -154,7 +157,6 @@ with st.sidebar:
     city_options = ["11 départements", "Les 10 plus grandes villes"] + df_cities["ville"].tolist()
     selected_city = st.selectbox("Choisir les villes", city_options, key="city")
     prop_type = st.radio("Type de bien", ["Tous", "Appartement", "Maison"], key="type_local")
-    year_range = st.slider("Période d'analyse", 2019, 2025, (2019, 2025), key="year_range")
     st.divider()
     st.info("💡 **Un regard sur les métropoles**\n\nComparez prix, loyers et revenus sur les 10 plus grandes villes de France.")
     st.caption("**SOURCES DE DONNÉES**\nDVF • Carte des loyers • INSEE Filosofi")
@@ -273,18 +275,33 @@ page1, page2, page3, page4 = st.tabs([
 # vue
 # =====================================================
 
+def afficher_page(nom_page, fonction, *args, **kwargs):
+    """Affiche une page ; si elle plante, l'erreur reste dans son onglet et les onglets suivants s'affichent.
+
+    st.stop() et les rechargements de Streamlit ne sont pas des Exception : ils ne sont pas interceptés.
+    """
+    try:
+        fonction(*args, **kwargs)
+    except Exception as erreur:
+        logging.getLogger(__name__).exception("Erreur dans la page « %s »", nom_page)
+        st.error(f"La page « {nom_page} » n'a pas pu s'afficher entièrement : {decrire_erreur(erreur)}")
+
+
 with page1:
-    afficher_synthese()
+    afficher_page("Synthèse", afficher_synthese)
 
 with page2:
-    afficher_achat(selected_city, prop_type, year_range)
+    afficher_page("Focus sur les villes", afficher_achat, selected_city, prop_type)
 
 with page3:
-    afficher_locatif(prop_type)
+    afficher_page("Locatif & Rentabilité", afficher_locatif, prop_type)
 
 with page4:
-    afficher_revenus(
-        ville_selectionnee=None if selected_city == city_options[0] else selected_city,
+    afficher_page(
+        "Corrélations & Taux d'emprunt",
+        afficher_revenus,
+        # Les deux premiers choix ("11 départements", "Les 10 plus grandes villes") ne filtrent pas de ville
+        ville_selectionnee=None if selected_city in city_options[:2] else selected_city,
         type_bien=prop_type,
     )
 

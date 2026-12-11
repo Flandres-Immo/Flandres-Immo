@@ -56,7 +56,7 @@ def afficher_locatif(prop_type: str):
     df_tableau = df_tableau.sort_values("code_departement")
 
 # Titre
-    st.subheader("Évolution des prix de vente et des loyers par département")
+    st.subheader("Comparaison des prix de vente et des loyers par département")
     fig = make_subplots(specs=[[{"secondary_y": True}]])
 
     x = df_tableau["code_departement"].astype(str)
@@ -141,9 +141,12 @@ def afficher_locatif(prop_type: str):
 
     st.plotly_chart(fig, use_container_width=True,key="evolution_prix_loyers")
     st.expander("📊 Analyse" 
-                ).write("Cette analyse compare les prix moyens de vente et les loyers des maisons " 
-                "et des appartements dans les 11 départements.Elle permet " 
-                "d'identifier les différences entre les marchés immobiliers et locatifs selon les territoires.")
+                ).write("Ce graphique compare les prix moyens de vente au m² et les loyers moyens au m², " \
+                "pour les maisons et les appartements, dans 11 départements.On remarque que Paris (75) se distingue" \
+                " nettement avec les prix de vente et les loyers les plus élevés. À l’inverse, les départements du Nord (59) et " \
+                "du Pas-de-Calais (62) présentent des valeurs plus faibles, ce qui indique un marché immobilier plus accessible." \
+                "On observe également que les prix de vente et les loyers évoluent globalement de manière similaire selon les départements.")
+    
     # ===============================================================================================================================
     # 2. CARTE DES PRIX MOYENS PAR DEPARTEMENT
     # ==============================================================================================================================
@@ -339,112 +342,101 @@ def afficher_locatif(prop_type: str):
     )
 
     # Deux colonnes côte à côte
-    col1, col2 = st.columns(2)
+    
+# ==========================================
+# GRAPHIQUE 1 : RENDEMENT DES MAISONS
+# ==========================================
+    
 
-    # ==========================================
-    # GRAPHIQUE 1 : MAISONS
-    # ==========================================
+    st.subheader("Rendement locatif des maisons par département")
 
-    with col1:
+    df_maisons = df_rendement.dropna(
+      subset=["rendement_maisons"]
+     ).copy()
 
-        st.subheader("Rendement locatif des maisons")
+    fig_maisons = px.box(
+        df_maisons,
+        x="nom_departement",
+        y="rendement_maisons",
+        color="nom_departement",
+        points="outliers",
+        hover_name="nom_commune",
+        labels={
+            "nom_departement": "Département",
+            "rendement_maisons": "Rendement locatif (%)"
+        }
+    )
 
-        df_maisons = df_rendement.dropna(
-            subset=["rendement_maisons"]
-        ).copy()
+    fig_maisons.update_layout(
+        height=500,
+        showlegend=False,
+        xaxis_tickangle=-45,
+        yaxis_title="Rendement locatif (%)",
+        xaxis_title="Département"
+    )
 
-        fig_maisons = px.strip(
-            df_maisons,
-            x="nom_departement",
-            y="rendement_maisons",
-            color="nom_departement",
-            hover_name="nom_commune",
-            hover_data={
-                "code_commune": True,
-                "rendement_maisons": ":.2f"
-            },
-            labels={
-                "nom_departement": "Département",
-                "rendement_maisons": "Rendement locatif (%)"
-            }
-        )
+    fig_maisons.update_yaxes(ticksuffix="%")
 
-        fig_maisons.update_traces(
-            marker=dict(size=5, opacity=0.65)
-        )
+    st.plotly_chart(fig_maisons, use_container_width=True)
 
-        fig_maisons.update_layout(
-            height=550,
-            showlegend=False,
-            xaxis_title="Département",
-            yaxis_title="Rendement locatif (%)",
-            xaxis_tickangle=-45,
-            yaxis=dict(
-                range=[5, 25],
-                dtick=5,
-                ticksuffix="%"
-            )
-        )
 
-        st.plotly_chart(
-            fig_maisons,
-            use_container_width=True
-        )
+# ==========================================
+# GRAPHIQUE 2 : RENDEMENT DES APPARTEMENTS
+# ==========================================
 
-    # ==========================================
-    # GRAPHIQUE 2 : APPARTEMENTS
-    # ==========================================
+    st.subheader("Rendement locatif des appartements par département")
 
-    with col2:
+    df_appartements = df_rendement.dropna(
+        subset=["rendement_appartements"]
+    ).copy()
 
-        st.subheader("Rendement locatif des appartements")
+    fig_appartements = px.box(
+        df_appartements,
+        x="nom_departement",
+        y="rendement_appartements",
+        color="nom_departement",
+        points="outliers",
+        hover_name="nom_commune",
+        labels={
+            "nom_departement": "Département",
+            "rendement_appartements": "Rendement locatif (%)"
+        }
+    )
 
-        df_appartements = df_rendement.dropna(
-            subset=["rendement_appartements"]
-        ).copy()
+    fig_appartements.update_layout(
+        height=500,
+        showlegend=False,
+        xaxis_tickangle=-45,
+        yaxis_title="Rendement locatif (%)",
+        xaxis_title="Département"
+    )
 
-        fig_appartements = px.strip(
-            df_appartements,
-            x="nom_departement",
-            y="rendement_appartements",
-            color="nom_departement",
-            hover_name="nom_commune",
-            hover_data={
-                "code_commune": True,
-                "rendement_appartements": ":.2f"
-            },
-            labels={
-                "nom_departement": "Département",
-                "rendement_appartements": "Rendement locatif (%)"
-            }
-        )
+    fig_appartements.update_yaxes(ticksuffix="%")
 
-        fig_appartements.update_traces(
-            marker=dict(size=5, opacity=0.65)
-        )
+    st.plotly_chart(fig_appartements, use_container_width=True)
+    
 
-        fig_appartements.update_layout(
-            height=550,
-            showlegend=False,
-            xaxis_title="Département",
-            yaxis_title="Rendement locatif (%)",
-            xaxis_tickangle=-45,
-            yaxis=dict(
-                range=[5, 35],
-                tickmode="array",
-                tickvals=[5, 15, 25, 35],
-                ticksuffix="%"
-            )
-        )
+# ==========================================
+# ANALYSE
+# ==========================================
 
-        st.plotly_chart(
-            fig_appartements,
-            use_container_width=True
-        )
     with st.expander("📊 Voir l'analyse du graphique"):
-     st.write(""" 
-    Ce graphique permet de comparer les prix immobiliers et les rendements locatifs des communes du Nord et du Pas-de-Calais. Les communes situées en haut à gauche sont particulièrement intéressantes : leurs prix sont plus faibles et leur rendement locatif est plus élevé. Elles peuvent représenter des possibilités d'investissement intéressantes, sous réserve de vérifier le nombre de ventes.
-    """)    
+
+     st.write("""
+    Les diagrammes en boîtes permettent de comparer la
+    distribution des rendements locatifs des maisons et
+    des appartements dans les 10 départements.
+
+    La médiane permet d'identifier le rendement central,
+    tandis que la dispersion montre les différences de
+    rentabilité entre les communes.
+
+    Ces résultats permettent de repérer les départements
+    présentant un potentiel d'investissement locatif.
+    """)
+
+
+    
     # # =========================================================
     # # 3. CARTE INTERACTIVE DES COMMUNES (59 ET 62)
     # # =========================================================
@@ -557,15 +549,17 @@ def afficher_locatif(prop_type: str):
 #=========================================================================================================
 # selection la commune 
 #=========================================================================================================
-    # Sélectionner une commune
+    
+    # Garder uniquement les communes avec un prix moyen maison > 1500 €/m²
+    df_communes_filtrees = df_communes[
+    df_communes["prix_moyen_maisons"] > 1500]
+
     commune_selectionnee = st.selectbox(
     "Sélectionner une commune",
-    sorted(df_communes["nom_commune"].dropna().unique()))
+    sorted(df_communes_filtrees["nom_commune"].dropna().unique()))
 
-    commune = df_communes[
-    df_communes["nom_commune"] == commune_selectionnee].iloc[0]
-
-   
+    commune = df_communes_filtrees[
+    df_communes_filtrees["nom_commune"] == commune_selectionnee].iloc[0]
 
     col1, col2 = st.columns(2)
 
@@ -634,7 +628,7 @@ def afficher_locatif(prop_type: str):
     "loyer_moyen_maisons",
     "rendement_maisons"
     ])
-    .query("prix_moyen_maisons >= 500 ""and rendement_maisons > 0")
+    .query("prix_moyen_maisons >= 1500 ""and rendement_maisons > 0")
     .sort_values("rendement_maisons", ascending=False)
     .head(100)
     [[
@@ -668,7 +662,7 @@ def afficher_locatif(prop_type: str):
     "loyer_moyen_appartements",
     "rendement_appartements"
     ])
-    .query("prix_moyen_appartements >= 500 ""and rendement_appartements > 0")
+    .query("prix_moyen_appartements >= 1500 ""and rendement_appartements > 0")
     .sort_values("rendement_appartements", ascending=False)
     .head(100)
     [[
@@ -780,7 +774,7 @@ def afficher_locatif(prop_type: str):
     use_container_width=True,
     key="comparaison_top10")
     st.expander("📊 Analyse" 
-                    ).write("Les 10 communes les plus rentables montrent que le Pas-de-Calais "
-    "offre des rendements locatifs plus élevés que le Nord. "
-    "Il représente donc une piste intéressante pour investir, "
-    "avec des rendements pouvant atteindre 26,7 % pour les appartements.")
+                    ).write("Les résultats du graphique " \
+                    "montrent que les appartements offrent un rendement locatif plus élevé que les maisons. " \
+                    "Ils représentent donc une piste intéressante pour investir, avec des rendements pouvant " \
+                    "atteindre 11,2 %, contre 8,8 % pour les maisons.")

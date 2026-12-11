@@ -15,8 +15,10 @@ WITH mutations_valides AS (
 
     WHERE nature_mutation = 'Vente'
       AND type_local IN ('Maison', 'Appartement')
-      AND valeur_fonciere > 1000
+      AND valeur_fonciere > 10000
       AND surface_reelle_bati > 0
+      AND date_mutation >= DATE '2025-01-01'
+      AND date_mutation < DATE '2026-01-01'
 
     GROUP BY id_mutation
 

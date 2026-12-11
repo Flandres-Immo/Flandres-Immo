@@ -15,8 +15,19 @@ villes = ["Paris", "Nice", "Lyon", "Bordeaux", "Nantes", "Rennes", "Lille", "Mon
 # Les requêtes des pages utilisent des paramètres "?" (style DuckDB)
 snowflake.connector.paramstyle = "qmark"
 
-# Erreurs levées quand une table ou une colonne n'existe pas, quelle que soit la base
-ErreurTableAbsente = (duckdb.CatalogException, duckdb.BinderException, ProgrammingError)
+# Code Snowflake 2003 : « l'objet n'existe pas ou n'est pas autorisé ». Snowflake confond
+# volontairement les deux cas, pour ne pas révéler l'existence d'une table inaccessible.
+CODE_SNOWFLAKE_OBJET_ABSENT = 2003
+
+
+class TableAbsenteSnowflake(Exception):
+    """Table absente de Snowflake, ou que le rôle de l'app n'a pas le droit de lire."""
+
+
+# Erreurs levées quand une table n'existe pas, quelle que soit la base.
+# Une requête invalide (syntaxe, colonne ou fonction inconnue…) n'en fait pas partie :
+# elle remonte jusqu'à afficher_page() dans app.py, qui affiche sa cause dans l'onglet.
+ErreurTableAbsente = (duckdb.CatalogException, TableAbsenteSnowflake)
 
 DUREE_CACHE_SECONDES = 3600
 
@@ -31,6 +42,31 @@ def _snowflake_configure():
         return False
 
 
+def message_table_absente(donnees):
+    """Message à afficher quand les données d'une section manquent, adapté à la base utilisée."""
+    if _snowflake_configure():
+        return (
+            f"Données indisponibles ({donnees}) : la table est absente de Snowflake ou le compte de l'app "
+            "n'a pas le droit de la lire. Relancez Database/sync_snowflake.py, puis vérifiez les droits "
+            "du rôle FLANDRES_APP."
+        )
+    return (
+        f"Données indisponibles ({donnees}) : la vue est absente de la base locale. "
+        "Exécutez Analyse/script_analyses.py."
+    )
+
+
+def decrire_erreur(erreur):
+    """Résumé lisible d'une erreur, pour l'afficher dans la page (le détail complet va dans les logs)."""
+    if isinstance(erreur, ProgrammingError):
+        # raw_msg = le texte de Snowflake sans le code en tête ; la cause est sur les lignes suivantes
+        texte = getattr(erreur, "raw_msg", None) or erreur.msg or str(erreur)
+        return f"requête refusée par Snowflake (code {erreur.errno}) : {' '.join(texte.split())}"
+    if isinstance(erreur, duckdb.Error):
+        return f"requête refusée par DuckDB : {str(erreur).strip().splitlines()[0]}"
+    return f"{type(erreur).__name__} : {erreur}"
+
+
 @st.cache_resource
 def _connexion_snowflake():
     parametres = dict(st.secrets["connections"]["snowflake"])
@@ -40,7 +76,12 @@ def _connexion_snowflake():
 @st.cache_data(ttl=DUREE_CACHE_SECONDES, show_spinner=False)
 def _requete_snowflake(sql, parametres):
     with _connexion_snowflake().cursor() as curseur:
-        curseur.execute(sql, list(parametres) if parametres else None)
+        try:
+            curseur.execute(sql, list(parametres) if parametres else None)
+        except ProgrammingError as erreur:
+            if erreur.errno == CODE_SNOWFLAKE_OBJET_ABSENT:
+                raise TableAbsenteSnowflake(erreur.msg) from erreur
+            raise
         df = curseur.fetch_pandas_all()
     df.columns = [colonne.lower() for colonne in df.columns]
     return _types_comme_duckdb(df)
