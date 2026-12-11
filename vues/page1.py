@@ -504,6 +504,7 @@ sur les appartements (**+2,10 %**). Avec le coefficient β = 0,25, le scénario 
         color_discrete_map={"Maison": "#DC2626", "Appartement": "#2563EB"},
     )
     fig_annuel.update_layout(yaxis_tickformat=",.0f")
+    fig_annuel.update_xaxes(dtick=1)
     st.plotly_chart(fig_annuel, width="stretch", key="annual-prices-by-type")
 
     st.markdown("""
