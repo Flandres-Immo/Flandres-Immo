@@ -167,9 +167,6 @@ with st.sidebar:
 # ---------------------------------------------------------
 # 4. HEADER & TOP 4 KPI CARDS
 # ---------------------------------------------------------
-# st.caption("MARCHÉ RÉSIDENTIEL / FRANCE")
-# st.title("Analyse du Marché Immobilier Résidentiel")
-# st.write("")
 # ==========================================
 # KPI - VOLUME DES DONNÉES IMMOBILIÈRES
 # ==========================================
