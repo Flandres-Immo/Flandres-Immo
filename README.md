@@ -38,12 +38,12 @@ Flandres-Immo/
 ├── Images/
 │   └── Dashboard.png
 │
-├── Pages/
+├── vues/
 │   ├── 1_page.py
 │   ├── 2_page.py
 │   │   ⋮
 │
-├── streamlitApp.py
+├── app.py
 ├── requirements.txt
 └── README.md
 ```
