@@ -19,7 +19,6 @@ debugpy==1.8.22
 duckdb==2.0.1
 et_xmlfile==2.0.0
 executing==2.3.0
-fg-data-profiling==4.20.0
 filetype==1.2.0
 fonttools==4.68.0
 formulaic==1.2.2
