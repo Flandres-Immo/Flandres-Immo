@@ -4,7 +4,7 @@ Tableau de bord d’analyse du marché immobilier français à partir des donné
 
 Un rapport de synthèse se trouve ici : [Rapport de Synthèse](https://docs.google.com/document/d/1sDPxBsIlJB5wSDmgLF1dURtf4nTuQR8wv-4lubLcaIo/edit?tab=t.0)
 
-![Dashboard_accueil](Images2/dashboard_accueil.png)
+![Dashboard_accueil](Images/dashboard_accueil.png)
 
 ## Présentation
 
