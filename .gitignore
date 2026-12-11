@@ -254,3 +254,5 @@ style/
 
 # RGPD (S51) : le notebook d exploration est un livrable
 !rgpd/*.ipynb
+# Bases SQLite (donnees personnelles)
+*.db
