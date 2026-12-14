@@ -252,3 +252,4 @@ __marimo__/
 style/
 # Clés privées (Snowflake, etc.)
 .secrets/
+.explication.txt
