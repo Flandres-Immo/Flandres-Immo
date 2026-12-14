@@ -19,7 +19,6 @@ debugpy==1.8.22
 duckdb==2.0.1
 et_xmlfile==2.0.0
 executing==2.3.0
-fg-data-profiling==4.20.0
 filetype==1.2.0
 fonttools==4.68.0
 formulaic==1.2.2
@@ -94,10 +93,7 @@ starlette==1.10.0
 statsmodels==0.15.0
 streamlit==1.68.0
 streamlit-extras==1.6.0
-<<<<<<< HEAD
 tomlkit==0.15.3
-=======
->>>>>>> origin/dev
 tornado==6.6.1
 tqdm==4.70.1
 traitlets==5.16.1

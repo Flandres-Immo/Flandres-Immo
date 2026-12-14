@@ -1,0 +1,111 @@
+================================================================================================================
+1. Lundi – Préparer et comprendre les données
+===============================================================================================================
+- [ ] Copier le dossier S51_rgpd dans votre projet GitHub, dans un dossier rgpd.
+- [ ] Ajouter .env dans .gitignore.
+- [ ] Ouvrir les deux fichiers CSV avec Pandas.
+- [ ] Examiner chaque colonne : type, valeurs manquantes et exemples.
+- [ ] Lire au moins 50 commentaires clients.
+- [ ] Identifier les anomalies dans les données.
+- [ ] Mettre à jour le MCD et le MPD avec 3 tables : CLIENT, UTILISATEUR et CONNEXION.
+- [ ] Créer les tables avec SQL.
+- [ ] Importer les données dans la base.
+- [ ] Ajouter la journalisation des connexions dans l'application.
+- [ ] Compléter 01_documentation_base.md.
+============================================================================================================================
+2. Mardi – RGPD et données personnelles
+============================================================================================================================
+- [ ] Identifier les données personnelles dans chaque colonne.
+- [ ] Identifier les données directement et indirectement identifiantes.
+- [ ] Repérer les données sensibles.
+- [ ] Vérifier si chaque donnée est nécessaire.
+- [ ] Identifier les différents traitements de données.
+- [ ] Créer une fiche pour chaque traitement.
+- [ ] Chaque membre rédige au moins une fiche individuellement.
+- [ ] Compléter 02_registre_traitements.md.
+=================================================================================================================================
+3. Mercredi – Nettoyage des données avec Python
+================================================================================================================================
+- [ ] P1 : détecter et supprimer les doublons.
+- [ ] P2 : remplacer les dates de naissance par des tranches d'âge et corriger les consentements.
+- [ ] P3 : nettoyer les commentaires clients.
+- [ ] P4 : traiter les clients et prospects inactifs depuis plus de 3 ans.
+- [ ] P5 : nettoyer le journal des connexions de plus d'un an.
+- [ ] P6 : créer une table d'analyse pseudonymisée.
+- [ ] Compléter 03_procedures_tri.md.
+======================================================================================================================================
+4. Jeudi – Tester et faire la veille
+====================================================================================================================================
+- [ ] Tester les six procédures.
+- [ ] Exécuter le script deux fois.
+- [ ] Vérifier que la deuxième exécution ne modifie aucune donnée.
+- [ ] Vérifier les erreurs et les oublis.
+- [ ] Justifier la fréquence de chaque procédure.
+- [ ] Trouver au moins 4 sources fiables, dont la CNIL.
+- [ ] Vérifier les règles de conservation et de consentement.
+- [ ] Vérifier où sont hébergées les données.
+- [ ] Vérifier la licence du jeu de données.
+- [ ] Donner 3 recommandations.
+- [ ] Compléter 04_note_veille.md.
+=============================================================================================================================
+5. Vendredi – Audit et présentation
+==========================================================================================================================
+- [ ] Auditer le projet d'un autre groupe.
+- [ ] Exécuter leur script Python.
+- [ ] Vérifier qu'aucun secret n'est présent dans Git.
+- [ ] Corriger les remarques reçues.
+- [ ] Préparer une présentation de 10 minutes.
+- [ ] Démontrer une procédure en direct.
+- [ ] Préparer les questions individuelles.
+- [ ] Déposer le projet sur Simplonline.
+====================================================================================================================================
+
+rgpd/
+├── donnees/
+│   ├── crm_clients.csv
+│   └── journal_connexions.csv
+├── modeles_rendu/
+     01_documentation_base
+     02_registre_traitements
+     03_procedures_tri
+     04_note_veille
+     05_audite_croise
+├── scripts/
+    tri_rgpd
+    
+└── exploration_crm.ipynb
+SQL 
+amaury.SQL
+taima.SQL
+franck.SQL
+hassan.SQL 
+
+
+
+
+
+
+
+
+
+
+01_documentation_base: 
+Colonnes avec des valeurs manquantes, et combien :
+date_dernier_achat         173
+consentement_newsletter    136
+commentaire_conseiller     792
+Problèmes repérés dans le CRM (un par ligne, avec un exemple d'id_client) :
+mettre les email qui sont en majuscule 
+il ya des commentaire avec numero de telephone 
+telephone avec des point et tire espace 
+date_dernier_achat                    str
+date_dernier_contact                  str
+sont declaer en str au lien des date 
+Problèmes repérés dans les commentaires (au moins 50 lus) :
+
+
+Problèmes repérés dans le journal des connexions :
+dans Identifier saisie il ya qui mettre des text 
+faire un exemple de adresse mail dans la chomp de mail 
+============================================================================================
+Lien vers le MCD mis à jour (image ou fichier dans le dépôt) : … Lien vers le MPD mis à jour : …
