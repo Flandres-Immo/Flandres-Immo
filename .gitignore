@@ -17,7 +17,6 @@ brief.ipynb
 .streamlit/secrets.toml
 
 # Folders
-bouched_rohne/
 clean_data/
 Data_clean/
 raw_data/
@@ -30,7 +29,7 @@ notebook/
 .venv/
 style/
 .secrets/
-
+S51_rgpd/modeles_rendu/
 
 # Distribution / packaging
 .Python
