@@ -24,7 +24,9 @@ clean_data/
 Data_clean/
 raw_data/
 Docs/
-Zip/
+S51_rgpd/
+DIV/
+ZIP/
 Images perso/
 notebook/
 .venv/
@@ -245,9 +247,8 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 # folder 
-code_netoyage_csv.py 
+
 .venv/
-/drive-download-20261124T124355Z-1-001/
 style/
 # Clés privées (Snowflake, etc.)
 .secrets/
