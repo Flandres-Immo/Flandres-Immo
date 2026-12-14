@@ -7,16 +7,14 @@ __pycache__/
 *.so
 
 # Files
-appStreamlit.py
-Doc.md
 *.zip
 *.csv
 *.xlsx
 *.duckdb
 *.ipynb
-Database/comparaisonBD.md
-ANALYSES.md
 .env
+brief.ipynb
+.streamlit/secrets.toml
 
 # Folders
 bouched_rohne/
@@ -30,6 +28,9 @@ ZIP/
 Images perso/
 notebook/
 .venv/
+style/
+.secrets/
+
 
 # Distribution / packaging
 .Python
@@ -243,12 +244,3 @@ tempCodeRunnerFile.py
 marimo/_static/
 marimo/_lsp/
 __marimo__/
-
-# Streamlit
-.streamlit/secrets.toml
-# folder 
-
-.venv/
-style/
-# Clés privées (Snowflake, etc.)
-.secrets/
