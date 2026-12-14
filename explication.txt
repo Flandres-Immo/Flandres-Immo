@@ -65,8 +65,30 @@ rgpd/
 │   ├── crm_clients.csv
 │   └── journal_connexions.csv
 ├── modeles_rendu/
+     01_documentation_base
+     02_registre_traitements
+     03_procedures_tri
+     04_note_veille
+     05_audite_croise
 ├── scripts/
+    tri_rgpd
+    
 └── exploration_crm.ipynb
+SQL 
+amaury.SQL
+taima.SQL
+franck.SQL
+hassan.SQL 
+
+
+
+
+
+
+
+
+
+
 01_documentation_base: 
 Colonnes avec des valeurs manquantes, et combien :
 date_dernier_achat         173
