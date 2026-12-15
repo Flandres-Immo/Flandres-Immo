@@ -99,37 +99,85 @@ Ces règles décrivent le traitement prévu pour l’étape 12. Les délais et l
 <a id="preuves"></a>
 ## 2. Preuves (étape 13)
 
-Commande exécutée : …
+Commande exécutée, depuis `depot/`, sur une base neuve (fichier `projet.db` supprimé puis rechargé à partir des CSV), le secret étant chargé depuis `.env` :
+
+```powershell
+python rgpd/scripts/Amaury_charger.py
+$env:SEL_PSEUDO = ((Get-Content .env -Encoding UTF8 | Select-String '^SEL_PSEUDO=').Line -split '=', 2)[1]
+python rgpd/scripts/tri_rgpd.py --base rgpd/donnees/projet.db --date 2026-12-14   # premier passage
+python rgpd/scripts/tri_rgpd.py --base rgpd/donnees/projet.db --date 2026-12-14   # second passage
+```
 
 Sortie du premier passage (copiez-la) :
 
 ```
-…
+Tri RGPD au 2026-12-14 sur rgpd/donnees/projet.db
+  P1 doublons supprimés                                 45 ligne(s)
+  P2 dates de naissance remplacées                    1200 ligne(s)
+  P2 consentements invalides retirés                   132 ligne(s)
+  P3 commentaires vidés                                 53 ligne(s)
+  P3 commentaires masqués                              166 ligne(s)
+  P4 clients inactifs anonymisés                       357 ligne(s)
+  P5 événements trop anciens supprimés                1950 ligne(s)
+  P5 saisies masquées                                    3 ligne(s)
+  P6 table clients_analyse recréée                     843 ligne(s)
 ```
 
 Sortie du second passage (copiez-la) :
 
 ```
-…
+Tri RGPD au 2026-12-14 sur rgpd/donnees/projet.db
+  P1 doublons supprimés                                  0 ligne(s)
+  P2 date de naissance déjà remplacée                    0 ligne(s)
+  P3 commentaires vidés                                  0 ligne(s)
+  P3 commentaires masqués                                0 ligne(s)
+  P4 clients inactifs anonymisés                         0 ligne(s)
+  P5 événements trop anciens supprimés                   0 ligne(s)
+  P5 saisies masquées                                    0 ligne(s)
+  P6 table clients_analyse recréée                     843 ligne(s)
 ```
+
+P1 à P5 affichent 0 au second passage : le script est rejouable. P6 affiche toujours 843, car la table `clients_analyse` est reconstruite entièrement à chaque passage. `PRAGMA foreign_key_check` ne signale aucune violation après les deux passages.
 
 Contrôle par procédure (avant → après, échantillon vérifié, faux positifs, oublis) :
 
-- **P1** · avant : … · après : … · échantillon : … · faux positifs : … · oublis : …
-- **P2** · avant : … · après : … · échantillon : … · faux positifs : … · oublis : …
-- **P3** · avant : … · après : … · échantillon : … · faux positifs : … · oublis : …
-- **P4** · avant : … · après : … · échantillon : … · faux positifs : … · oublis : …
-- **P5** · avant : … · après : … · échantillon : … · faux positifs : … · oublis : …
-- **P6** · lignes : … · vérification qu'aucune colonne identifiante ne reste : …
+- **P1** · avant : 1 245 fiches, 45 adresses e-mail partagées par 2 fiches (40 seulement sans normaliser la casse) · après : 1 200 fiches, 0 e-mail en double · échantillon : CLI00017 et CLI01228 (Henry Antoine) → CLI01228 gardée (dernier contact identique, création plus récente) ; CLI00031 « Dupont Cédric » et CLI00234 « DUPONT Cedric » reconnus comme la même personne · faux positifs : 0, les 45 paires ont la même identité, la même date de naissance et le même choix newsletter · oublis : 0 fiche avec même nom, prénom et date de naissance mais un e-mail différent.
+- **P2** · avant : 1 200 dates de naissance exactes, 127 consentements vides, 5 « oui » de moins de 15 ans · après : colonne `date_naissance` supprimée, `tranche_age` remplie pour 1 200 fiches, 0 consentement vide, 0 « oui » chez les moins de 15 ans · échantillon : CLI00380, CLI00752, CLI00945 et CLI01042 (moins de 15 ans, « oui » → « non ») · faux positifs : 0, cas limites testés (né le 14/12/2011 → 15 ans, consentement conservé ; né le 15/12/2011 → 14 ans) · oublis : 0 date invalide ou future.
+- **P3** · avant : 433 commentaires non vides, dont 53 avec une expression sensible ou un jugement et 166 avec une coordonnée ou un IBAN · après : 380 commentaires, 0 `@`, 0 IBAN, 0 numéro de téléphone (275 après la suppression des inactifs par P4) · échantillon : CLI00021 « IBAN communiqué par téléphone : [IBAN supprimé] », CLI00011 « Portable du conjoint : [téléphone supprimé] », CLI00107 « Adresse pro : [e-mail supprimé] », CLI00081 (arrêt maladie) vidé · faux positifs : 0, les 214 commentaires ordinaires (10 formulations, ex. « Rappeler après le 15 du mois ») sont intacts · oublis : 0 dans ce fichier, les 189 formulations distinctes ont toutes été relues ; la liste de mots reste fermée (voir ci-dessous).
+- **P4** · avant : 1 200 fiches, dont 357 avec un dernier contact antérieur au 14/12/2023 (369 avant P1, 12 étaient des doublons) · après : 843 fiches, dernier contact le plus ancien le 15/12/2023 ; une ligne dans `clients_inactifs_stats` : 357 personnes, 1 280 achats, 172 401,34 € · échantillon : CLI00234 (dernier contact le 29/05/2019) supprimée · faux positifs : 0, aucune fiche n'a un contact le 14/12/2023 pile · oublis : 0 date invalide ; la procédure dépend de la bonne saisie de `date_dernier_contact` (une relance de la PME ne doit pas y être reportée).
+- **P5** · avant : 3 272 événements, dont 1 950 antérieurs au 14/12/2025 ; 12 mots de passe saisis dans `identifiant_saisi` · après : 1 322 événements, le plus ancien le 14/12/2025 à 02:09:52 ; 3 saisies masquées (EVT02175, EVT02547, EVT02721), les 9 autres ont disparu avec la purge · échantillon : EVT00001 (01/06/2024) supprimé, EVT02175 → `[masqué]` · faux positifs : 0, les essais `admin` (7), `root` (6) et `test` (8) sont volontairement conservés pour la sécurité · oublis : un mot de passe qui ressemblerait à un e-mail ou à `admin` ne serait pas masqué.
+- **P6** · lignes : 843, une par fiche active, 843 pseudonymes distincts · vérification qu'aucune colonne identifiante ne reste : la table ne contient que `pseudo_client`, `tranche_age`, `canal_acquisition`, `nb_achats` et `montant_total_eur`. Un SHA-256 de l'e-mail sans le secret ne retrouve aucun pseudonyme ; avec le secret, on retrouve la personne : la table est pseudonymisée, pas anonyme.
 
 Extrait de la table `journal_tri` après les deux passages :
 
 ```
-…
+horodatage          | procedure                            | lignes_modifiees
+2026-12-15T15:24:12 | P1 doublons supprimés                | 45
+2026-12-15T15:24:12 | P2 dates de naissance remplacées     | 1200
+2026-12-15T15:24:12 | P2 consentements invalides retirés   | 132
+2026-12-15T15:24:12 | P3 commentaires vidés                | 53
+2026-12-15T15:24:12 | P3 commentaires masqués              | 166
+2026-12-15T15:24:12 | P4 clients inactifs anonymisés       | 357
+2026-12-15T15:24:12 | P5 événements trop anciens supprimés | 1950
+2026-12-15T15:24:12 | P5 saisies masquées                  | 3
+2026-12-15T15:24:12 | P6 table clients_analyse recréée     | 843
+2026-12-15T15:24:14 | P1 doublons supprimés                | 0
+2026-12-15T15:24:14 | P2 date de naissance déjà remplacée  | 0
+2026-12-15T15:24:14 | P3 commentaires vidés                | 0
+2026-12-15T15:24:14 | P3 commentaires masqués              | 0
+2026-12-15T15:24:14 | P4 clients inactifs anonymisés       | 0
+2026-12-15T15:24:14 | P5 événements trop anciens supprimés | 0
+2026-12-15T15:24:14 | P5 saisies masquées                  | 0
+2026-12-15T15:24:14 | P6 table clients_analyse recréée     | 843
 ```
 
 Ce que votre script ne détecte pas encore, et ce que vous proposez :
-- …
+- **Liste de mots fermée (P3).** Un synonyme, une faute de frappe ou une nouvelle pathologie (« hospitalisé », « dépression ») ne sera pas détecté. Proposition : relire chaque semaine un échantillon de commentaires non vidés et compléter `MOTS_SENSIBLES` et `MOTS_EXCESSIFS`.
+- **Doublons à e-mails différents (P1).** Une même personne avec deux adresses n'est pas détectée (aucun cas dans ce fichier). Proposition : lister pour vérification manuelle les fiches qui ont le même nom, prénom et tranche d'âge.
+- **Informations non fusionnées (P1).** Les valeurs divergentes de la fiche supprimée sont perdues : `nb_achats` (27 paires), commentaire (20), téléphone (7). Proposition : faire valider ces paires par un conseiller avant la suppression.
+- **Mot de passe déguisé (P5).** Une saisie qui ressemble à un e-mail n'est pas masquée. Proposition : ne garder en clair que les e-mails présents dans `utilisateurs` et une liste fermée d'identifiants génériques.
+- **Rechargement d'une base déjà triée.** Le chargeur ne supprime que ses trois tables : `journal_tri`, `clients_inactifs_stats` et `clients_analyse` restent, et le cumul de P4 serait compté deux fois. Proposition : ajouter ces tables aux `DROP` de `Amaury_creation.sql`, ou toujours repartir d'un fichier neuf.
+- **E-mails Google en clair dans le journal.** `rgpd/journal.py` enregistre l'e-mail complet à chaque connexion. Proposition : n'enregistrer que `id_utilisateur` quand le compte est connu.
 
 ---
 
