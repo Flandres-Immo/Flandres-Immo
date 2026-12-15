@@ -56,7 +56,7 @@ Ces règles décrivent le traitement prévu pour l’étape 12. Les délais et l
 
 ### P4 · Clients et prospects inactifs
 
-**Codée par :** à renseigner à l’étape 12
+**Codée par :** Amaury
 
 - Colonne de date utilisée, et pourquoi celle-ci : `date_dernier_contact` retrace une démarche de la personne. Une relance de la PME ne repousse pas l’échéance.
 - Date limite calculée pour le 14/12/2026 : 14/12/2023. Traiter les contacts strictement antérieurs à cette date. Une fiche du 14/12/2023 reste conservée ce jour-là.

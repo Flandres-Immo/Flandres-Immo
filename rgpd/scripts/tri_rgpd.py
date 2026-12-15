@@ -234,8 +234,42 @@ def p4_inactifs(con, ref):
     4. Supprimer ces fiches de la table clients.
     5. tracer(...)
     """
-    # TODO
-    tracer(con, "P4 clients inactifs anonymisés", 0)
+    # Dernier contact émanant de la personne (une relance de la PME ne compte pas).
+    # Strictement avant la limite : une fiche contactée le jour même de la limite reste.
+    limite = date_limite(ref, DUREE_CLIENTS_ANS)
+    format_date = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]"
+
+    douteuses = lire(con, f"SELECT id_client FROM clients "
+                          f"WHERE date_dernier_contact NOT GLOB '{format_date}'")
+    if not douteuses.empty:
+        # Date incohérente : pas de suppression automatique, revue humaine
+        print("  P4 à vérifier à la main (date de dernier contact invalide) : "
+              + ", ".join(douteuses["id_client"]))
+
+    condition = f"date_dernier_contact GLOB '{format_date}' AND date_dernier_contact < ?"
+    bilan = lire(con, f"""
+        SELECT COUNT(*) AS effectif,
+               COALESCE(SUM(nb_achats), 0) AS total_achats,
+               COALESCE(ROUND(SUM(montant_total_eur), 2), 0) AS montant_total_eur
+        FROM clients WHERE {condition}
+    """, (limite,))
+    nb = int(bilan.loc[0, "effectif"])
+
+    if nb > 0:
+        # Un seul cumul par passage : ni identifiant, ni date personnelle, ni commune
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS clients_inactifs_stats (
+                date_traitement TEXT NOT NULL,
+                effectif INTEGER NOT NULL,
+                total_achats INTEGER NOT NULL,
+                montant_total_eur REAL NOT NULL
+            )
+        """)
+        con.execute("INSERT INTO clients_inactifs_stats VALUES (?, ?, ?, ?)",
+                    (ref.isoformat(), nb, int(bilan.loc[0, "total_achats"]),
+                     float(bilan.loc[0, "montant_total_eur"])))
+        con.execute(f"DELETE FROM clients WHERE {condition}", (limite,))
+    tracer(con, "P4 clients inactifs anonymisés", nb)
 
 
 def p5_journal(con, ref):
