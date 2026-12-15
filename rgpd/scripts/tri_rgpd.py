@@ -146,9 +146,42 @@ def p2_minimisation(con, ref):
     if not colonne_existe(con, "clients", "date_naissance"):
         tracer(con, "P2 date de naissance déjà remplacée", 0)
         return
-    # TODO
-    tracer(con, "P2 dates de naissance remplacées", 0)
-    tracer(con, "P2 consentements invalides retirés", 0)
+    fiches = lire(con, "SELECT id_client, date_naissance, consentement_newsletter FROM clients")
+    naissance = pd.to_datetime(fiches["date_naissance"], format="%Y-%m-%d", errors="coerce")
+
+    # Date invalide ou future : on ne supprime rien, une personne doit vérifier
+    invalides = naissance.isna() | (naissance > pd.Timestamp(ref))
+    if invalides.any():
+        print("  P2 arrêtée : dates de naissance à vérifier à la main pour "
+              + ", ".join(fiches.loc[invalides, "id_client"]))
+        tracer(con, "P2 dates de naissance remplacées", 0)
+        tracer(con, "P2 consentements invalides retirés", 0)
+        return
+
+    # Âge révolu à la date de référence : on retire 1 si l'anniversaire n'est pas encore passé
+    anniversaire_passe = ((naissance.dt.month < ref.month)
+                          | ((naissance.dt.month == ref.month) & (naissance.dt.day <= ref.day)))
+    age = ref.year - naissance.dt.year - (~anniversaire_passe).astype(int)
+    fiches["tranche_age"] = pd.cut(
+        age, bins=[0, 15, 18, 25, 35, 50, 65, 200], right=False,
+        labels=["moins de 15 ans", "15-17 ans", "18-24 ans", "25-34 ans",
+                "35-49 ans", "50-64 ans", "65 ans et plus"]).astype(str)
+
+    if not colonne_existe(con, "clients", "tranche_age"):
+        con.execute("ALTER TABLE clients ADD COLUMN tranche_age TEXT")
+    con.executemany("UPDATE clients SET tranche_age = ? WHERE id_client = ?",
+                    fiches[["tranche_age", "id_client"]].itertuples(index=False))
+
+    # Consentement vide = non ; moins de AGE_CONSENTEMENT ans = pas de consentement seul.
+    # On ne compte que les valeurs réellement modifiées (un « non » reste un « non »).
+    choix = fiches["consentement_newsletter"]
+    a_corriger = choix.isna() | ((age < AGE_CONSENTEMENT) & (choix != "non"))
+    con.executemany("UPDATE clients SET consentement_newsletter = 'non' WHERE id_client = ?",
+                    [(id_client,) for id_client in fiches.loc[a_corriger, "id_client"]])
+
+    con.execute("ALTER TABLE clients DROP COLUMN date_naissance")
+    tracer(con, "P2 dates de naissance remplacées", len(fiches))
+    tracer(con, "P2 consentements invalides retirés", int(a_corriger.sum()))
 
 
 def p3_commentaires(con):
