@@ -17,7 +17,7 @@ Ces règles décrivent le traitement prévu pour l’étape 12. Les délais et l
 
 ### P1 · Doublons
 
-**Codée par :** à renseigner à l’étape 12
+**Codée par :** Amaury
 
 - Ce que la procédure détecte : Les fiches qui partagent une adresse e-mail non vide après suppression des espaces en bordure et passage en minuscules.
 - Critère utilisé pour dire « même personne » : Confirmer la concordance du nom et du prénom après harmonisation de la casse et des accents. En cas de divergence ou de boîte partagée, suspendre la fusion et faire vérifier les fiches.
@@ -31,7 +31,7 @@ Ces règles décrivent le traitement prévu pour l’étape 12. Les délais et l
 
 ### P2 · Minimisation
 
-**Codée par :** à renseigner à l’étape 12
+**Codée par :** Amaury
 
 - Ce que la procédure détecte : Les dates de naissance précises, les choix newsletter absents et les accords déclarés avant 15 ans.
 - Tranches d'âge choisies : Moins de 15 ans, 15–17 ans, 18–24 ans, 25–34 ans, 35–49 ans, 50–64 ans, 65 ans et plus. Les deux premières classes distinguent le seuil de la PME et la majorité.
@@ -44,7 +44,7 @@ Ces règles décrivent le traitement prévu pour l’étape 12. Les délais et l
 
 ### P3 · Commentaires
 
-**Codée par :** à renseigner à l’étape 12
+**Codée par :** Amaury
 
 - Ce qui est masqué (et le motif utilisé) : Dans `commentaire_conseiller`, remplacer les e-mails (partie locale, @, domaine avec point), les téléphones français (0 ou +33 puis neuf chiffres, espaces, points ou tirets facultatifs) et les IBAN français (FR, deux chiffres puis 23 caractères alphanumériques, espaces admis) par des marqueurs distincts. Préserver le reste du texte.
 - Ce qui est supprimé (et la liste de mots utilisée) : Vider le commentaire entier (`NULL`) en priorité si une expression sensible ou excessive est reconnue. Liste initiale issue du CRM, à comparer sans tenir compte de la casse ni des accents : « enceinte », « délégué syndical », « arrêt maladie », « ramadan », « shabbat », « militant écologiste », « malvoyante », « chimiothérapie », « diabétique », « désagréable », « pénible », « radin », « mauvais payeur », « se méfier ».

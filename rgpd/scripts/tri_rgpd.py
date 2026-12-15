@@ -32,11 +32,17 @@ DUREE_JOURNAL_ANS = 1   # journaux de connexion
 AGE_CONSENTEMENT = 15   # en dessous, le consentement seul n'est pas valable
 
 # Vos motifs et listes de mots (mercredi) : testez-les sur regex101 avant
-RE_EMAIL = re.compile(r"…")        # TODO
-RE_TEL = re.compile(r"…")          # TODO : tous les formats présents dans le fichier
-RE_IBAN = re.compile(r"…")         # TODO
-MOTS_SENSIBLES = []                # TODO : construits en lisant les commentaires
-MOTS_EXCESSIFS = []                # TODO
+# E-mail : quelque chose, @, un domaine avec au moins un point (majuscules comprises)
+RE_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+# Téléphone : 0 ou +33, puis 9 chiffres ; formats vus : 06 39 98 78 53, 06.39.98.83.60,
+# 0199002092, +33 1 99 00 94 80
+RE_TEL = re.compile(r"(?:\+33\s?|\b0)[1-9](?:[\s.-]?\d{2}){4}\b")
+# IBAN français : FR, 2 chiffres, puis 23 caractères en groupes de 4 (espaces facultatifs)
+RE_IBAN = re.compile(r"\bFR\d{2}(?:\s?[0-9A-Z]{4}){5}\s?[0-9A-Z]{3}\b")
+# Comparées sans casse ni accents (fonction sans_accents)
+MOTS_SENSIBLES = ["enceinte", "délégué syndical", "arrêt maladie", "ramadan", "shabbat",
+                  "militant écologiste", "malvoyante", "chimiothérapie", "diabétique"]
+MOTS_EXCESSIFS = ["désagréable", "pénible", "radin", "mauvais payeur", "se méfier"]
 
 
 # =====================================================================
@@ -193,9 +199,30 @@ def p3_commentaires(con):
     4. Mettre à jour uniquement les lignes qui ont changé.
     5. Tracer les commentaires vidés et les commentaires masqués séparément.
     """
-    # TODO
-    tracer(con, "P3 commentaires vidés", 0)
-    tracer(con, "P3 commentaires masqués", 0)
+    notes = lire(con, """
+        SELECT id_client, commentaire_conseiller FROM clients
+        WHERE commentaire_conseiller IS NOT NULL AND commentaire_conseiller <> ''
+    """)
+    mots = [sans_accents(mot) for mot in MOTS_SENSIBLES + MOTS_EXCESSIFS]
+    a_vider, a_masquer = [], []
+    for id_client, texte in notes.itertuples(index=False):
+        # Donnée sensible ou jugement : on vide tout, retirer un mot laisserait deviner le reste
+        if any(mot in sans_accents(texte) for mot in mots):
+            a_vider.append((id_client,))
+            continue
+        # L'IBAN d'abord : certains de ses chiffres ressemblent à un téléphone
+        nouveau = RE_IBAN.sub("[IBAN supprimé]", texte)
+        nouveau = RE_EMAIL.sub("[e-mail supprimé]", nouveau)
+        nouveau = RE_TEL.sub("[téléphone supprimé]", nouveau)
+        if nouveau != texte:   # les repères déjà posés ne sont plus détectés : rejouable
+            a_masquer.append((nouveau, id_client))
+
+    con.executemany("UPDATE clients SET commentaire_conseiller = NULL WHERE id_client = ?",
+                    a_vider)
+    con.executemany("UPDATE clients SET commentaire_conseiller = ? WHERE id_client = ?",
+                    a_masquer)
+    tracer(con, "P3 commentaires vidés", len(a_vider))
+    tracer(con, "P3 commentaires masqués", len(a_masquer))
 
 
 def p4_inactifs(con, ref):
