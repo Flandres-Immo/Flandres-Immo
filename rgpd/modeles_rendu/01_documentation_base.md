@@ -58,20 +58,31 @@ Association UTILISATEUR — CONNEXION
 <a id="scripts"></a>
 ## 3. Scripts (étape 4)
 
-Chemin du script SQL de création : …
-Chemin du script de chargement : …
-Commande pour tout recréer depuis zéro : …
+- [Script SQL de création](../scripts/creation.sql)
+- [Script Python de chargement](../scripts/charger.py)
 
-Contraintes posées (clé primaire, clé étrangère, NOT NULL, CHECK…) et pourquoi :
-- …
-- …
+Depuis la racine du dépôt (`depot/`), avec Python 3 et sa bibliothèque standard :
 
-Le script est-il rejouable ? Comment l'avez-vous vérifié : …
+```powershell
+python rgpd/scripts/charger.py
+```
+
+Le script crée `rgpd/donnees/projet.db` au format SQLite attendu par `tri_rgpd.py`. Il remplace les trois tables ci-dessous dans une seule transaction. En cas d’erreur, SQLite annule les changements. **Une relance réussie efface les événements ajoutés par l’application et rétablit les données des CSV avant tri.** La base DuckDB du tableau de bord reste indépendante.
+
+Contraintes posées et justification :
+
+- Les clés primaires `id_client`, `id_utilisateur` et `id_evenement` identifient chaque ligne. Seul l’e-mail utilisateur est unique. Les doublons du CRM restent disponibles pour le tri.
+- Les identifiants ayant au moins un succès sont triés par ordre alphabétique pour attribuer des numéros stables sur les mêmes fichiers. Chaque tentative, même en échec, est rattachée par égalité exacte de l’e-mail. La clé étrangère reste à `NULL` pour un compte inconnu ou supprimé.
+- Les champs obligatoires sont `NOT NULL`. Les cellules vides du CRM deviennent `NULL` pour la date du dernier achat, le consentement et le commentaire. Un consentement absent ne vaut pas accord. L’adresse IP est facultative pour les événements de l’application.
+- Les contrôles `CHECK` limitent la civilité à M. ou Mme, le consentement renseigné à oui ou non et le résultat à succes ou echec. Le nombre d’achats doit être entier. Les quantités et montants doivent être positifs ou nuls. Les codes postaux restent en texte sur cinq chiffres pour conserver les zéros initiaux.
+
+**Vérification du rechargement.** Deux exécutions successives sur la même base ont produit des exports SQL identiques (`iterdump()`). `PRAGMA foreign_key_check` n’a signalé aucune violation.
 
 Nombre de lignes chargées :
-- clients : …
-- utilisateurs : …
-- connexions : …
+
+- clients : 1 245
+- utilisateurs : 8
+- connexions : 3 272, dont 72 sans compte. Parmi ces 72 événements, les cinq identifiants inconnus reconnus lors de l’exploration sont conservés. Les 12 autres saisies sont remplacées par `[masqué]` dès l’import pour éviter de stocker des mots de passe dans SQLite. Ce masquage est à distinguer du futur contrôle P5.
 
 Journalisation depuis l'application (étape 5)
 - Fichier et fonction modifiés : …
