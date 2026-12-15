@@ -36,9 +36,9 @@ AGE_CONSENTEMENT = 15   # en dessous, le consentement seul n'est pas valable
 RE_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 # Téléphone : 0 ou +33, puis 9 chiffres ; formats vus : 06 39 98 78 53, 06.39.98.83.60,
 # 0199002092, +33 1 99 00 94 80
-RE_TEL = re.compile(r"(?:\+33\s?|\b0)[1-9](?:[\s.-]?\d{2}){4}\b")
+RE_TEL = re.compile(r"(?:\+33[\s.-]?|\b0)[1-9](?:[\s.-]?\d{2}){4}\b")
 # IBAN français : FR, 2 chiffres, puis 23 caractères en groupes de 4 (espaces facultatifs)
-RE_IBAN = re.compile(r"\bFR\d{2}(?:\s?[0-9A-Z]{4}){5}\s?[0-9A-Z]{3}\b")
+RE_IBAN = re.compile(r"\bFR\d{2}(?:\s?[0-9A-Z]{4}){5}\s?[0-9A-Z]{3}\b", re.IGNORECASE)
 # Comparées sans casse ni accents (fonction sans_accents)
 MOTS_SENSIBLES = ["enceinte", "délégué syndical", "arrêt maladie", "ramadan", "shabbat",
                   "militant écologiste", "malvoyante", "chimiothérapie", "diabétique"]
@@ -98,47 +98,63 @@ def sans_accents(texte):
 
 
 def p1_doublons(con):
-    """P1 · Supprimer les fiches en double d'une même personne.
+    """Supprimer uniquement les paires confirmées avant la minimisation P2."""
+    # Après P2, l'identité ne peut plus être vérifiée par la date de naissance.
+    # P3 pourrait aussi avoir effacé les différences entre deux commentaires.
+    if not colonne_existe(con, "clients", "date_naissance"):
+        tracer(con, "P1 doublons supprimés", 0)
+        return
 
-    1. Lire id_client, email et les colonnes qui vous servent à choisir la fiche à garder.
-    2. Construire une clé de comparaison fiable (attention : deux personnes peuvent avoir le même nom).
-    3. Trier pour que la fiche à garder arrive en premier, puis repérer les autres.
-    4. Supprimer les autres fiches de la table clients.
-    5. tracer(con, "P1 doublons supprimés", nombre)
-    """
     fiches = lire(con, """
-        SELECT id_client, email, nom, prenom, date_creation, date_dernier_contact,
-               consentement_newsletter
+        SELECT id_client, email, nom, prenom, date_naissance, date_creation,
+               date_dernier_contact, consentement_newsletter, nb_achats,
+               montant_total_eur, date_dernier_achat, commentaire_conseiller
         FROM clients
     """)
-    # Clé fiable : l'e-mail sans espaces et en minuscules (jamais le nom seul)
-    fiches["cle"] = fiches["email"].str.strip().str.lower()
-    fiches = fiches[fiches["cle"].notna() & (fiches["cle"] != "")]
-    # Contrôle d'identité : nom + prénom sans casse ni accents (Dupont Cédric = DUPONT Cedric)
-    fiches["identite"] = (fiches["nom"].map(sans_accents) + "|"
-                          + fiches["prenom"].map(sans_accents))
-    fiches["choix"] = fiches["consentement_newsletter"].fillna("vide")
+    fiches["cle"] = fiches["email"].map(lambda x: (x or "").strip().lower())
+    groupes = fiches[(fiches["cle"] != "") & fiches["cle"].duplicated(keep=False)].copy()
+    for champ in ("nom", "prenom"):
+        groupes[champ] = groupes[champ].map(sans_accents)
 
-    groupes = fiches[fiches["cle"].duplicated(keep=False)]
-    # Conflit (autre identité ou choix newsletter contradictoires) : pas de suppression
-    conflits = groupes.groupby("cle").filter(
-        lambda g: g["identite"].nunique() > 1 or g["choix"].nunique() > 1)
-    confirmes = groupes[~groupes["cle"].isin(conflits["cle"])]
+    controles = ("nom", "prenom", "date_naissance", "consentement_newsletter",
+                 "nb_achats", "montant_total_eur", "date_dernier_achat",
+                 "commentaire_conseiller")
+    a_supprimer = []
+    a_verifier = []
+    for _, groupe in groupes.groupby("cle"):
+        # Une valeur absente face à une valeur renseignée est aussi un conflit.
+        motifs = [champ for champ in controles if groupe[champ].nunique(dropna=False) > 1]
+        if len(groupe) != 2:
+            motifs.append("plus de deux fiches")
+        if any(groupe[champ].isna().any() or groupe[champ].eq("").any()
+               for champ in ("nom", "prenom", "date_naissance")):
+            motifs.append("identité incomplète")
+        if motifs:
+            a_verifier.append((groupe["id_client"].tolist(), motifs))
+            continue
 
-    # Fiche gardée : dernier contact le plus récent, puis création la plus récente,
-    # puis plus petit id_client ; les achats ne sont pas additionnés
-    confirmes = confirmes.sort_values(
-        ["cle", "date_dernier_contact", "date_creation", "id_client"],
-        ascending=[True, False, False, True])
-    a_supprimer = confirmes.loc[confirmes["cle"].duplicated(), "id_client"].tolist()
-    con.executemany("DELETE FROM clients WHERE id_client = ?",
-                    [(id_client,) for id_client in a_supprimer])
-    nb = len(a_supprimer)
-    tracer(con, "P1 doublons supprimés", nb)
-    if not conflits.empty:
-        # Information pour la vérification manuelle, pas une modification
-        print(f"  P1 à vérifier à la main : {conflits['cle'].nunique()} adresse(s) en conflit "
-              f"({', '.join(conflits['id_client'])})")
+        # Contact le plus récent, puis création la plus ancienne, puis plus petit ID.
+        ordre = groupe.sort_values(
+            ["date_dernier_contact", "date_creation", "id_client"],
+            ascending=[False, True, True])
+        a_supprimer.append((ordre.iloc[1]["id_client"],))
+
+    con.executemany("DELETE FROM clients WHERE id_client = ?", a_supprimer)
+    # La liste des paires à arbitrer est conservée dans la base : après P2, P1 ne peut plus
+    # la reproduire. Seuls les identifiants et les noms des champs en conflit y figurent.
+    con.execute("""
+        CREATE TABLE IF NOT EXISTS p1_a_verifier (
+            ids_clients TEXT PRIMARY KEY,
+            champs_en_conflit TEXT NOT NULL
+        )
+    """)
+    con.execute("DELETE FROM p1_a_verifier")
+    con.executemany("INSERT INTO p1_a_verifier VALUES (?, ?)",
+                    [(", ".join(ids), ", ".join(motifs)) for ids, motifs in a_verifier])
+    tracer(con, "P1 doublons supprimés", len(a_supprimer))
+    if a_verifier:
+        print(f"  P1 à vérifier manuellement : {len(a_verifier)} groupe(s), "
+              "liste dans la table p1_a_verifier")
 
 
 def p2_minimisation(con, ref):
@@ -205,11 +221,14 @@ def p3_commentaires(con):
         SELECT id_client, commentaire_conseiller FROM clients
         WHERE commentaire_conseiller IS NOT NULL AND commentaire_conseiller <> ''
     """)
-    mots = [sans_accents(mot) for mot in MOTS_SENSIBLES + MOTS_EXCESSIFS]
+    # Mots entiers : « radin » ne doit pas déclencher la suppression de « gradin ».
+    # Le « s » final facultatif couvre les pluriels (« diabétiques », « radins »).
+    mots = [re.escape(sans_accents(mot)) for mot in MOTS_SENSIBLES + MOTS_EXCESSIFS]
+    motif = re.compile(r"\b(?:" + "|".join(mots) + r")s?\b")
     a_vider, a_masquer = [], []
     for id_client, texte in notes.itertuples(index=False):
         # Donnée sensible ou jugement : on vide tout, retirer un mot laisserait deviner le reste
-        if any(mot in sans_accents(texte) for mot in mots):
+        if motif.search(" ".join(sans_accents(texte).split())):
             a_vider.append((id_client,))
             continue
         # L'IBAN d'abord : certains de ses chiffres ressemblent à un téléphone
@@ -239,38 +258,45 @@ def p4_inactifs(con, ref):
     # Dernier contact émanant de la personne (une relance de la PME ne compte pas).
     # Strictement avant la limite : une fiche contactée le jour même de la limite reste.
     limite = date_limite(ref, DUREE_CLIENTS_ANS)
-    format_date = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]"
+    # SQLite normalise les jours impossibles avec le modificateur '+0 days'.
+    # Comparer la date normalisée à la saisie évite de purger un 31 février.
+    valide = """
+        date_dernier_contact BETWEEN '0001-01-01' AND ?
+        AND date(date_dernier_contact, '+0 days') = date_dernier_contact
+    """
+    douteuses = con.execute(f"""
+        SELECT id_client FROM clients WHERE NOT COALESCE(({valide}), 0)
+    """, (ref.isoformat(),)).fetchall()
+    if douteuses:
+        print("  P4 à vérifier (date absente, invalide ou future) : "
+              + ", ".join(ligne[0] for ligne in douteuses))
 
-    douteuses = lire(con, f"SELECT id_client FROM clients "
-                          f"WHERE date_dernier_contact NOT GLOB '{format_date}'")
-    if not douteuses.empty:
-        # Date incohérente : pas de suppression automatique, revue humaine
-        print("  P4 à vérifier à la main (date de dernier contact invalide) : "
-              + ", ".join(douteuses["id_client"]))
-
-    condition = f"date_dernier_contact GLOB '{format_date}' AND date_dernier_contact < ?"
-    bilan = lire(con, f"""
-        SELECT COUNT(*) AS effectif,
-               COALESCE(SUM(nb_achats), 0) AS total_achats,
-               COALESCE(ROUND(SUM(montant_total_eur), 2), 0) AS montant_total_eur
-        FROM clients WHERE {condition}
-    """, (limite,))
-    nb = int(bilan.loc[0, "effectif"])
-
-    if nb > 0:
-        # Un seul cumul par passage : ni identifiant, ni date personnelle, ni commune
+    condition = f"({valide}) AND date_dernier_contact < ?"
+    params = (ref.isoformat(), limite)
+    nb = con.execute(f"SELECT COUNT(*) FROM clients WHERE {condition}", params).fetchone()[0]
+    if nb:
         con.execute("""
             CREATE TABLE IF NOT EXISTS clients_inactifs_stats (
-                date_traitement TEXT NOT NULL,
                 effectif INTEGER NOT NULL,
                 total_achats INTEGER NOT NULL,
                 montant_total_eur REAL NOT NULL
             )
         """)
-        con.execute("INSERT INTO clients_inactifs_stats VALUES (?, ?, ?, ?)",
-                    (ref.isoformat(), nb, int(bilan.loc[0, "total_achats"]),
-                     float(bilan.loc[0, "montant_total_eur"])))
-        con.execute(f"DELETE FROM clients WHERE {condition}", (limite,))
+        # Consolider aussi les éventuels anciens bilans datés en un seul cumul.
+        cumul = con.execute(f"""
+            SELECT SUM(effectif), SUM(total_achats), ROUND(SUM(montant_total_eur), 2)
+            FROM (
+                SELECT effectif, total_achats, montant_total_eur FROM clients_inactifs_stats
+                UNION ALL
+                SELECT COUNT(*), SUM(nb_achats), SUM(montant_total_eur)
+                FROM clients WHERE {condition}
+            )
+        """, params).fetchone()
+        con.execute("DELETE FROM clients_inactifs_stats")
+        if colonne_existe(con, "clients_inactifs_stats", "date_traitement"):
+            con.execute("ALTER TABLE clients_inactifs_stats DROP COLUMN date_traitement")
+        con.execute("INSERT INTO clients_inactifs_stats VALUES (?, ?, ?)", cumul)
+        con.execute(f"DELETE FROM clients WHERE {condition}", params)
     tracer(con, "P4 clients inactifs anonymisés", nb)
 
 
@@ -281,22 +307,36 @@ def p5_journal(con, ref):
     2. Repérer les saisies qui n'auraient jamais dû être enregistrées, et les masquer.
     3. Tracer les deux résultats séparément.
     """
-    # 1. Purge : horodatage strictement avant la limite (AAAA-MM-JJ HH:MM:SS se compare en texte)
-    limite = date_limite(ref, DUREE_JOURNAL_ANS)
-    nb_supprimes = con.execute("DELETE FROM journal_connexions WHERE horodatage < ?",
-                               (limite,)).rowcount
+    limite = date.fromisoformat(date_limite(ref, DUREE_JOURNAL_ANS))
+    a_supprimer, a_masquer, a_verifier = [], [], []
+    for evenement, horodatage, saisie in con.execute(
+        "SELECT id_evenement, horodatage, identifiant_saisi FROM journal_connexions"
+    ):
+        try:
+            jour = datetime.strptime(horodatage, "%Y-%m-%d %H:%M:%S").date()
+        except (TypeError, ValueError):
+            # Date incertaine : conserver la trace, mais contrôler la saisie.
+            a_verifier.append(evenement)
+        else:
+            if jour < limite:
+                a_supprimer.append((evenement,))
+                continue
+            if jour > ref:
+                a_verifier.append(evenement)
 
-    # 2. Masquage : une saisie reconnue est un e-mail ou un compte générique connu ;
-    #    le reste est un mot de passe tapé dans le champ identifiant
-    saisies = lire(con, "SELECT id_evenement, identifiant_saisi FROM journal_connexions "
-                        "WHERE identifiant_saisi <> '[masqué]'")
-    reconnue = (saisies["identifiant_saisi"].map(lambda s: bool(RE_EMAIL.fullmatch(s)))
-                | saisies["identifiant_saisi"].isin(COMPTES_GENERIQUES))
-    a_masquer = saisies.loc[~reconnue, "id_evenement"].tolist()
+        # Le format sert de filtre, sans prouver la nature de la saisie.
+        if (saisie != "[masqué]" and saisie not in COMPTES_GENERIQUES
+                and not RE_EMAIL.fullmatch(saisie or "")):
+            a_masquer.append((evenement,))
+
+    if a_verifier:
+        print("  P5 horodatages invalides ou postérieurs à la référence : "
+              + ", ".join(a_verifier))
+    con.executemany("DELETE FROM journal_connexions WHERE id_evenement = ?", a_supprimer)
     con.executemany("UPDATE journal_connexions SET identifiant_saisi = '[masqué]' "
-                    "WHERE id_evenement = ?", [(id_evt,) for id_evt in a_masquer])
+                    "WHERE id_evenement = ?", a_masquer)
 
-    tracer(con, "P5 événements trop anciens supprimés", nb_supprimes)
+    tracer(con, "P5 événements trop anciens supprimés", len(a_supprimer))
     tracer(con, "P5 saisies masquées", len(a_masquer))
 
 
@@ -314,8 +354,16 @@ def p6_pseudonymisation(con, sel):
         FROM clients
     """)
     # Même normalisation de l'e-mail qu'en P1, puis HMAC-SHA256 avec le secret (16 caractères)
-    fiches["pseudo_client"] = fiches["email"].str.strip().str.lower().map(
-        lambda email: hmac.new(sel.encode(), email.encode(), hashlib.sha256).hexdigest()[:16])
+    if not sel or not sel.strip():
+        raise ValueError("Clé de pseudonymisation absente.")
+    emails = fiches["email"].map(lambda valeur: (valeur or "").strip().lower())
+    if emails.eq("").any():
+        raise ValueError("P6 : vérifier les fiches sans adresse e-mail avant l’analyse.")
+    cle = sel.encode("utf-8")
+    fiches["pseudo_client"] = emails.map(
+        lambda email: hmac.new(cle, email.encode("utf-8"), hashlib.sha256).hexdigest()[:16])
+    if fiches["pseudo_client"].nunique() != emails.nunique():
+        raise ValueError("P6 : collision de pseudonymes entre des adresses distinctes.")
 
     partages = fiches["pseudo_client"].duplicated(keep=False)
     if partages.any():
@@ -339,7 +387,7 @@ def main():
     args = parser.parse_args()
 
     sel = os.environ.get("SEL_PSEUDO")
-    if not sel:
+    if not sel or not sel.strip():
         raise SystemExit("Secret SEL_PSEUDO absent de l'environnement : arrêt sans rien modifier.")
     ref = date.fromisoformat(args.date)
 

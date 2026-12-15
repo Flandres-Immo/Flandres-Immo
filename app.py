@@ -12,6 +12,7 @@ from vues.page4 import afficher_revenus
 from vues.accueil import decrire_erreur
 from streamlit_extras.stylable_container import stylable_container
 from rgpd.journal import journaliser
+from vues.clients import afficher_clients
 
 
 # ---------------------------------------------------------
@@ -261,11 +262,12 @@ div[data-testid="stTabs"] [role="tab-border"] {
 </style>
 """, unsafe_allow_html=True)
 
-page1, page2, page3, page4 = st.tabs([
+page1, page2, page3, page4, page_clients = st.tabs([
     "📊 Synthèse",
     "🔍 Focus sur les villes",
     "💰 Locatif & Rentabilité",
-    "📈 Corrélations & Taux d'emprunt"
+    "📈 Corrélations & Taux d'emprunt",
+    "👥 Clients"
 ])
 # page1, page2, page3, page4 = st.tabs([
 #     "📊 Synthèse",
@@ -307,4 +309,7 @@ with page4:
         ville_selectionnee=None if selected_city in city_options[:2] else selected_city,
         type_bien=prop_type,
     )
+
+with page_clients:
+    afficher_page("Clients", afficher_clients)
 
