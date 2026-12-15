@@ -184,8 +184,22 @@ Ce que votre script ne détecte pas encore, et ce que vous proposez :
 <a id="planification"></a>
 ## 3. Planification (étape 14)
 
-- À chaque import de nouvelles données, on lance : …
-- Chaque semaine / chaque mois, on lance : …
-- Ce qui reste manuel, qui le fait, comment c'est validé : …
-- Qui est prévenu si le script échoue : …
-- Bonus · outil de planification utilisé et lien vers sa configuration : …
+On part de la question du brief : à quel moment la donnée devient-elle non conforme ?
+
+- **Dès l'arrivée de nouvelles données** : doublons (P1), date de naissance exacte et consentement invalide (P2), coordonnées ou mentions sensibles dans un commentaire (P3), mot de passe tapé dans le champ identifiant (P5).
+- **Avec le temps qui passe** : une fiche dépasse 3 ans sans contact (P4), un événement du journal dépasse 1 an (P5).
+
+Planification retenue :
+
+- À chaque import de nouvelles données, on lance : le chargement (`Amaury_charger.py`) **immédiatement suivi** du tri complet `tri_rgpd.py` (P1 à P6), avec la date du jour en paramètre `--date`. Le tri doit suivre le chargement sans délai, car les mots de passe saisis par erreur restent en clair dans la base tant que P5 n'est pas passée. L'ordre P1 → P6 est imposé par le script : les doublons sont retirés avant le calcul des tranches, et `clients_analyse` est reconstruite en dernier, sans les fiches supprimées.
+- Chaque semaine / chaque mois, on lance :
+    - **chaque jour** (planifié, la nuit) : le tri complet avec la date du jour. P4 et P5 dépendent du temps qui passe : une fiche ou un événement devient non conforme le lendemain de sa date limite. P1 à P3 affichent alors 0 s'il n'y a pas eu d'import, ce qui sert de contrôle. Une fréquence journalière garde au plus un jour de retard sur la durée de conservation ;
+    - **chaque semaine** : la relecture d'un échantillon de commentaires non vidés pour compléter les listes de mots de P3, et la lecture de la table `journal_tri` de la semaine ;
+    - **chaque mois** : la revue des limites connues (doublons à e-mails différents, mots de passe déguisés) et la vérification que les règles de la PME (durées, âge du consentement) n'ont pas changé, en lien avec la veille.
+- Ce qui reste manuel, qui le fait, comment c'est validé :
+    - **les conflits de P1** (même e-mail mais identité ou choix newsletter différents) et les paires dont les achats, téléphones ou commentaires divergent : un conseiller commercial vérifie la fiche à garder, puis le référent données personnelles valide avant suppression ;
+    - **les dates invalides ou futures** signalées par P2 et P4 : le conseiller corrige la date à partir du dossier client, puis le tri est relancé ;
+    - **la relecture des commentaires** (faux positifs et oublis de P3) : le référent données personnelles, chaque semaine, sur un échantillon ; il met à jour `MOTS_SENSIBLES` et `MOTS_EXCESSIFS` par un commit relu par un autre membre de l'équipe ;
+    - **la validation** se fait sur la table `journal_tri` : chaque passage y laisse l'horodatage, la procédure et le nombre de lignes. Un chiffre anormal (par exemple des centaines de doublons d'un coup) déclenche une vérification avant le passage suivant.
+- Qui est prévenu si le script échoue : le script annule toutes ses modifications (`rollback`), affiche « Erreur : aucune modification enregistrée » et se termine avec un code d'erreur. Il s'arrête aussi sans rien modifier si le secret `SEL_PSEUDO` est absent. La personne qui a lancé l'import, ou le référent données personnelles pour le passage planifié de la nuit, est prévenue par l'outil de planification, qui signale le code d'erreur. Tant que le tri n'a pas réussi, la base n'est pas utilisée pour la newsletter ni pour l'application.
+- Bonus · outil de planification utilisé et lien vers sa configuration : non mis en place à ce stade. Proposition pour un poste Windows : le Planificateur de tâches, avec une tâche quotidienne qui exécute, depuis `depot/`, un script PowerShell qui charge `SEL_PSEUDO` depuis `.env` puis lance `python rgpd/scripts/tri_rgpd.py --base rgpd/donnees/projet.db --date (Get-Date -Format yyyy-MM-dd)`. La date du jour est calculée par la tâche, jamais écrite dans le script. Sur un serveur Linux, l'équivalent serait une ligne `cron`.
