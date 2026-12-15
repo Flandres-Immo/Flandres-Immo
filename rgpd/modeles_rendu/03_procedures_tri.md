@@ -70,10 +70,10 @@ Ces règles décrivent le traitement prévu pour l’étape 12. Les délais et l
 
 ### P5 · Journal des connexions
 
-**Codée par :** à renseigner à l’étape 12
+**Codée par :** Amaury
 
 - Ce qui est supprimé : Supprimer de `journal_connexions` les événements dont la date de `horodatage` est strictement antérieure au 14/12/2025 pour la référence du 14/12/2026. Calculer cette limite en retirant un an.
-- Ce qui est masqué, et comment vous le détectez : Pour les lignes restantes, remplacer dans `identifiant_saisi` toute saisie non reconnue par `[masqué]`. Reconnaître les comptes connus, les cinq identifiants de test vérifiés à l’import et les e-mails transmis par Google pour les événements APP. Ignorer les marqueurs existants. Les 12 masquages réalisés par le chargeur ne comptent pas comme des corrections de P5.
+- Ce qui est masqué, et comment vous le détectez : Pour les lignes restantes, remplacer dans `identifiant_saisi` toute saisie non reconnue par `[masqué]`. Une saisie est reconnue si c'est une adresse e-mail (comptes connus, essais comme `direction@…`, e-mails transmis par Google pour les événements APP) ou un compte générique connu (`admin`, `root`, `test`). Tout le reste est considéré comme un mot de passe tapé dans le mauvais champ. Ignorer les marqueurs existants. Le chargeur ne masque rien : P5 traite les 12 mots de passe du CSV. 9 disparaissent déjà avec la purge (plus d'un an), les 3 récents sont masqués.
 - Ce qui est conservé malgré tout, et pourquoi (sécurité) : Garder pendant la durée prévue l’identifiant d’événement, l’horodatage, le résultat et le rattachement au compte quand il existe. Préserver les échecs sans compte pour repérer les séries de tentatives. Réserver les traces techniques utiles aux personnes chargées de la sécurité.
 - Justification RGPD : Limiter la conservation des traces et éviter qu’une saisie confidentielle reste lisible dans le journal.
 - Automatique ou manuelle : Purge et masquage automatiques avec deux compteurs distincts. Faire réexaminer les règles de reconnaissance si la source évolue.

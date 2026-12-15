@@ -43,6 +43,8 @@ RE_IBAN = re.compile(r"\bFR\d{2}(?:\s?[0-9A-Z]{4}){5}\s?[0-9A-Z]{3}\b")
 MOTS_SENSIBLES = ["enceinte", "délégué syndical", "arrêt maladie", "ramadan", "shabbat",
                   "militant écologiste", "malvoyante", "chimiothérapie", "diabétique"]
 MOTS_EXCESSIFS = ["désagréable", "pénible", "radin", "mauvais payeur", "se méfier"]
+# P5 : identifiants sans @ qui sont de vrais noms de compte (essais d'intrusion à garder)
+COMPTES_GENERIQUES = ["admin", "root", "test"]
 
 
 # =====================================================================
@@ -279,9 +281,23 @@ def p5_journal(con, ref):
     2. Repérer les saisies qui n'auraient jamais dû être enregistrées, et les masquer.
     3. Tracer les deux résultats séparément.
     """
-    # TODO
-    tracer(con, "P5 événements trop anciens supprimés", 0)
-    tracer(con, "P5 saisies masquées", 0)
+    # 1. Purge : horodatage strictement avant la limite (AAAA-MM-JJ HH:MM:SS se compare en texte)
+    limite = date_limite(ref, DUREE_JOURNAL_ANS)
+    nb_supprimes = con.execute("DELETE FROM journal_connexions WHERE horodatage < ?",
+                               (limite,)).rowcount
+
+    # 2. Masquage : une saisie reconnue est un e-mail ou un compte générique connu ;
+    #    le reste est un mot de passe tapé dans le champ identifiant
+    saisies = lire(con, "SELECT id_evenement, identifiant_saisi FROM journal_connexions "
+                        "WHERE identifiant_saisi <> '[masqué]'")
+    reconnue = (saisies["identifiant_saisi"].map(lambda s: bool(RE_EMAIL.fullmatch(s)))
+                | saisies["identifiant_saisi"].isin(COMPTES_GENERIQUES))
+    a_masquer = saisies.loc[~reconnue, "id_evenement"].tolist()
+    con.executemany("UPDATE journal_connexions SET identifiant_saisi = '[masqué]' "
+                    "WHERE id_evenement = ?", [(id_evt,) for id_evt in a_masquer])
+
+    tracer(con, "P5 événements trop anciens supprimés", nb_supprimes)
+    tracer(con, "P5 saisies masquées", len(a_masquer))
 
 
 def p6_pseudonymisation(con, sel):
