@@ -45,46 +45,6 @@ Exécuter les commandes depuis la racine du dépôt : plusieurs scripts utilisen
 ```bash
 git clone https://github.com/Flandres-Immo/Flandres-Immo.git
 ```
-```
-Flandres-Immo/
-│
-├── Data/
-│   ├── Bronze/
-│   │   ├── dvf Alpes Maritimes.csv 
-│   │   ⋮
-│   │ 
-│   ├── Silver/
-│   │   ├── dvf Alpes Maritimes.csv 
-│   │   ⋮
-│
-├── Database/
-│   ├── scriptCreationDB.py
-|   └── dashboard.duckdb
-|
-├── Docs/
-│   ├── guide-dutilisation-des-donnees.pdf
-│   └── note-methodologique.pdf
-│
-├── Nettoyage/
-│   ├── script.py
-│   └── agregation.py
-│
-├── Analyse/
-│   ├── volumetrie.py
-│   └── statistiques.py
-│
-├── Images/
-│   └── Dashboard.png
-│
-├── vues/
-│   ├── 1_page.py
-│   ├── 2_page.py
-│   │   ⋮
-│
-├── app.py
-├── requirements.txt
-└── README.md
-```
 
 ### 3. Ajouter les données brutes
 
