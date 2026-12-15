@@ -308,8 +308,25 @@ def p6_pseudonymisation(con, sel):
     3. ecrire_table(con, df, "clients_analyse")
     4. tracer(...)
     """
-    # TODO
-    tracer(con, "P6 table clients_analyse recréée", 0)
+    # Fiches encore actives (après P1 à P5) ; aucune colonne directement identifiante
+    fiches = lire(con, """
+        SELECT email, tranche_age, canal_acquisition, nb_achats, montant_total_eur
+        FROM clients
+    """)
+    # Même normalisation de l'e-mail qu'en P1, puis HMAC-SHA256 avec le secret (16 caractères)
+    fiches["pseudo_client"] = fiches["email"].str.strip().str.lower().map(
+        lambda email: hmac.new(sel.encode(), email.encode(), hashlib.sha256).hexdigest()[:16])
+
+    partages = fiches["pseudo_client"].duplicated(keep=False)
+    if partages.any():
+        # Deux fiches, un même pseudonyme : à vérifier avant de compter des personnes
+        print(f"  P6 attention : {partages.sum()} fiche(s) partagent un pseudonyme")
+
+    analyse = fiches[["pseudo_client", "tranche_age", "canal_acquisition",
+                      "nb_achats", "montant_total_eur"]]
+    # Table reconstruite à chaque passage (pas d'ajout) : les fiches supprimées disparaissent
+    ecrire_table(con, analyse, "clients_analyse")
+    tracer(con, "P6 table clients_analyse recréée", len(analyse))
 
 
 # =====================================================================

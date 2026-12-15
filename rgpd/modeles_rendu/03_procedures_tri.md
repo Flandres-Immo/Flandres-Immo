@@ -82,7 +82,7 @@ Ces règles décrivent le traitement prévu pour l’étape 12. Les délais et l
 
 ### P6 · Table d'analyse pseudonymisée
 
-**Codée par :** à renseigner à l’étape 12
+**Codée par :** Amaury
 
 - Colonnes gardées : Pour les fiches encore actives, produire `pseudo_client`, `tranche_age`, `canal_acquisition`, `nb_achats` et `montant_total_eur` afin de comparer les achats par tranche et par canal.
 - Colonnes retirées : Exclure par défaut tout autre champ, notamment la clé CRM, la civilité, le nom, le prénom, l’e-mail, le téléphone, les données postales, les dates, le choix newsletter et le commentaire.
