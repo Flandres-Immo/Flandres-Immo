@@ -109,7 +109,7 @@ Nombre de lignes chargées :
 
 - clients : 1 245
 - utilisateurs : 8
-- connexions : 3 272, dont 72 sans compte. Parmi ces 72 événements, les cinq identifiants inconnus reconnus lors de l’exploration sont conservés. Les 12 autres saisies (6 mots de passe différents) sont remplacées par `[masqué]` dès l’import pour éviter de stocker des mots de passe dans SQLite. Ce masquage est à distinguer du futur contrôle P5.
+- connexions : 3 272, dont 72 sans compte. Parmi ces 72 événements, 60 portent sur des identifiants génériques ou inconnus et 12 contiennent un mot de passe saisi par erreur (6 mots de passe différents). Ces 12 saisies sont chargées telles quelles : leur masquage est confié à la procédure P5 de `tri_rgpd.py`, lancée juste après le chargement.
 
 ### Journalisation depuis l'application (étape 5)
 
@@ -128,52 +128,308 @@ Nombre de lignes chargées :
 <a id="dictionnaire"></a>
 ## 4. Dictionnaire des données (étape 6)
 
-> Une fiche par colonne. Copiez le bloc autant de fois que nécessaire.
+Le type indiqué est celui de SQLite. Les formats décrivent les valeurs observées ou produites par l’application. Les champs sont obligatoires sauf mention de `NULL`. Une valeur est dite brute lorsqu’elle est fournie par la source, même si le CRM a déjà calculé un total.
+
+La qualification de donnée personnelle tient compte du lien avec la fiche ou l’événement. Par exemple, le montant des achats et le résultat d’une connexion renseignent sur l’activité d’une personne lorsqu’ils lui sont rattachés.
+
+Les contraintes sont celles de [la définition SQL](../scripts/Amaury_creation.sql). Les formats observés, comme les dates `AAAA-MM-JJ`, ne sont contrôlés par SQLite que si une contrainte le prévoit. Les fonctions `charger()` et `journaliser()` se trouvent respectivement dans [Amaury_charger.py](../scripts/Amaury_charger.py) et [journal.py](../journal.py).
 
 ### Table : clients
 
-**Colonne :** …
-- Type : …
-- Signification : …
-- Brute ou calculée : …
-- Valeurs possibles ou format : …
-- Donnée personnelle (oui/non) : …
+**Colonne :** `id_client`
+- Source : `crm_clients.csv`, champ `id_client`
+- Contraintes SQL : `PRIMARY KEY`, `NOT NULL`
+- Type : `TEXT`
+- Signification : Identifiant unique de la fiche CRM (clé primaire)
+- Brute ou calculée : Brute
+- Valeurs possibles ou format : CLI suivi de cinq chiffres
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `civilite`
+- Source : `crm_clients.csv`, champ `civilite`
+- Contraintes SQL : `NOT NULL` et `CHECK` limité à `M.` ou `Mme`
+- Type : `TEXT`
+- Signification : Civilité déclarée
+- Brute ou calculée : Brute
+- Valeurs possibles ou format : M. ou Mme
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `nom`
+- Source : `crm_clients.csv`, champ `nom`
+- Contraintes SQL : `NOT NULL`
+- Type : `TEXT`
+- Signification : Nom de famille
+- Brute ou calculée : Brute
+- Valeurs possibles ou format : Texte, casse et accents conservés
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `prenom`
+- Source : `crm_clients.csv`, champ `prenom`
+- Contraintes SQL : `NOT NULL`
+- Type : `TEXT`
+- Signification : Prénom
+- Brute ou calculée : Brute
+- Valeurs possibles ou format : Texte, casse et accents conservés
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `email`
+- Source : `crm_clients.csv`, champ `email`
+- Contraintes SQL : `NOT NULL` sans unicité
+- Type : `TEXT`
+- Signification : Adresse électronique de contact
+- Brute ou calculée : Brute
+- Valeurs possibles ou format : Adresse e-mail, doublons admis
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `telephone`
+- Source : `crm_clients.csv`, champ `telephone`
+- Contraintes SQL : `NOT NULL`
+- Type : `TEXT`
+- Signification : Numéro de contact
+- Brute ou calculée : Brute
+- Valeurs possibles ou format : Format national ou international, séparateurs conservés
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `date_naissance`
+- Source : `crm_clients.csv`, champ `date_naissance`
+- Contraintes SQL : `NOT NULL`
+- Type : `TEXT`
+- Signification : Date de naissance de la personne
+- Brute ou calculée : Brute
+- Valeurs possibles ou format : AAAA-MM-JJ
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `adresse`
+- Source : `crm_clients.csv`, champ `adresse`
+- Contraintes SQL : `NOT NULL`
+- Type : `TEXT`
+- Signification : Numéro et voie de l’adresse postale
+- Brute ou calculée : Brute
+- Valeurs possibles ou format : Texte libre
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `code_postal`
+- Source : `crm_clients.csv`, champ `code_postal`
+- Contraintes SQL : `NOT NULL` et `CHECK` imposant cinq chiffres
+- Type : `TEXT`
+- Signification : Code postal de l’adresse
+- Brute ou calculée : Brute
+- Valeurs possibles ou format : Cinq chiffres, zéro initial conservé
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `ville`
+- Source : `crm_clients.csv`, champ `ville`
+- Contraintes SQL : `NOT NULL`
+- Type : `TEXT`
+- Signification : Commune de résidence
+- Brute ou calculée : Brute
+- Valeurs possibles ou format : Nom de commune
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `date_creation`
+- Source : `crm_clients.csv`, champ `date_creation`
+- Contraintes SQL : `NOT NULL`
+- Type : `TEXT`
+- Signification : Date de création de la fiche CRM
+- Brute ou calculée : Brute
+- Valeurs possibles ou format : AAAA-MM-JJ
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `date_dernier_achat`
+- Source : `crm_clients.csv`, champ `date_dernier_achat`
+- Contraintes SQL : `NULL` autorisé
+- Type : `TEXT`
+- Signification : Date du dernier achat renseigné
+- Brute ou calculée : Brute
+- Valeurs possibles ou format : AAAA-MM-JJ ou NULL
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `date_dernier_contact`
+- Source : `crm_clients.csv`, champ `date_dernier_contact`
+- Contraintes SQL : `NOT NULL`
+- Type : `TEXT`
+- Signification : Dernière démarche de la personne auprès de la PME, hors relances de la PME
+- Brute ou calculée : Brute
+- Valeurs possibles ou format : AAAA-MM-JJ
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `nb_achats`
+- Source : `crm_clients.csv`, champ `nb_achats`
+- Contraintes SQL : `NOT NULL` et `CHECK` imposant un entier supérieur ou égal à zéro
+- Type : `INTEGER`
+- Signification : Nombre d’achats enregistré dans le CRM
+- Brute ou calculée : Brute (total fourni par le CRM)
+- Valeurs possibles ou format : Entier positif ou nul. Zéro désigne un prospect
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `montant_total_eur`
+- Source : `crm_clients.csv`, champ `montant_total_eur`
+- Contraintes SQL : `NOT NULL` et `CHECK` imposant un réel supérieur ou égal à zéro
+- Type : `REAL`
+- Signification : Montant cumulé des achats en euros
+- Brute ou calculée : Brute (total fourni par le CRM)
+- Valeurs possibles ou format : Nombre positif ou nul, point décimal
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `consentement_newsletter`
+- Source : `crm_clients.csv`, champ `consentement_newsletter`
+- Contraintes SQL : `NULL` autorisé, `CHECK` limité à `oui` ou `non` si renseigné
+- Type : `TEXT`
+- Signification : Choix concernant la réception de la newsletter
+- Brute ou calculée : Brute
+- Valeurs possibles ou format : oui, non ou NULL. Seul oui indique un accord déclaré
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `canal_acquisition`
+- Source : `crm_clients.csv`, champ `canal_acquisition`
+- Contraintes SQL : `NOT NULL`
+- Type : `TEXT`
+- Signification : Canal par lequel la personne a connu la PME
+- Brute ou calculée : Brute
+- Valeurs possibles ou format : magasin, recommandation, réseaux sociaux, salon, site web ou téléphone
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `commentaire_conseiller`
+- Source : `crm_clients.csv`, champ `commentaire_conseiller`
+- Contraintes SQL : `NULL` autorisé
+- Type : `TEXT`
+- Signification : Notes du conseiller sur la fiche
+- Brute ou calculée : Brute
+- Valeurs possibles ou format : Texte libre ou NULL. Peut contenir des informations sensibles
+- Donnée personnelle (oui/non) : oui
 
 ### Table : utilisateurs
 
-**Colonne :** …
-- Type : …
-- Signification : …
-- Brute ou calculée : …
-- Valeurs possibles ou format : …
-- Donnée personnelle (oui/non) : …
+**Colonne :** `id_utilisateur`
+- Source : `Amaury_charger.py`, numérotation des comptes dans `charger()`
+- Contraintes SQL : `INTEGER PRIMARY KEY` (unique, attribuée par SQLite si omise)
+- Type : `INTEGER`
+- Signification : Identifiant interne du compte (clé primaire)
+- Brute ou calculée : Calculée par numérotation des e-mails triés
+- Valeurs possibles ou format : Entier de 1 à 8 au chargement initial
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `email`
+- Source : `journal_connexions.csv`, champ `identifiant_saisi` des événements réussis, dédoublonné par `charger()`
+- Contraintes SQL : `NOT NULL` et `UNIQUE`
+- Type : `TEXT`
+- Signification : Adresse du compte ayant au moins une connexion réussie dans le CSV
+- Brute ou calculée : Brute, extraite du journal après sélection des comptes
+- Valeurs possibles ou format : Adresse e-mail unique
+- Donnée personnelle (oui/non) : oui
 
 ### Table : journal_connexions
 
-**Colonne :** …
-- Type : …
-- Signification : …
-- Brute ou calculée : …
-- Valeurs possibles ou format : …
-- Donnée personnelle (oui/non) : …
+**Colonne :** `id_evenement`
+- Source : `journal_connexions.csv` pour l’import. Pour les sessions Streamlit, identifiant généré à partir de l’horodatage dans `journaliser()`
+- Contraintes SQL : `PRIMARY KEY`, `NOT NULL`
+- Type : `TEXT`
+- Signification : Identifiant unique de l’événement (clé primaire)
+- Brute ou calculée : Brute dans le CSV, générée par l’application pour les nouvelles sessions
+- Valeurs possibles ou format : EVT suivi de cinq chiffres ou APP suivi de la date, de l’heure et des microsecondes
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `horodatage`
+- Source : `journal_connexions.csv` pour l’import. Pour les sessions Streamlit, heure de Paris dans `journaliser()`
+- Contraintes SQL : `NOT NULL`
+- Type : `TEXT`
+- Signification : Date et heure de l’événement
+- Brute ou calculée : Brute dans le CSV, générée à l’heure de Paris dans l’application
+- Valeurs possibles ou format : AAAA-MM-JJ HH:MM:SS
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `identifiant_saisi`
+- Source : `journal_connexions.csv` pour l’import. Pour les sessions Streamlit, e-mail Google transmis par `app.py` dans `journaliser()`
+- Contraintes SQL : `NOT NULL`
+- Type : `TEXT`
+- Signification : Identifiant présenté ou adresse transmise par Google
+- Brute ou calculée : Brute à l’import. Les mots de passe saisis par erreur sont masqués ensuite par P5
+- Valeurs possibles ou format : Identifiant, e-mail ou [masqué] après P5
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `adresse_ip`
+- Source : `journal_connexions.csv` pour l’import. Pour les sessions Streamlit, champ laissé à `NULL` dans `journaliser()`
+- Contraintes SQL : `NULL` autorisé
+- Type : `TEXT`
+- Signification : Adresse réseau d’origine de la tentative
+- Brute ou calculée : Brute dans le CSV, non collectée par l’application
+- Valeurs possibles ou format : Adresse IP ou NULL pour l’application
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `resultat`
+- Source : `journal_connexions.csv` pour l’import. Pour les sessions Streamlit, résultat transmis par `app.py` dans `journaliser()`
+- Contraintes SQL : `NOT NULL` et `CHECK` limité à `succes` ou `echec`
+- Type : `TEXT`
+- Signification : Issue de la tentative
+- Brute ou calculée : Brute dans le CSV, déterminée par l’application pour les sessions observées (succes)
+- Valeurs possibles ou format : succes ou echec
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `navigateur`
+- Source : `journal_connexions.csv` pour l’import. Pour les sessions Streamlit, valeur fixe `application` dans `journaliser()`
+- Contraintes SQL : `NOT NULL`
+- Type : `TEXT`
+- Signification : Navigateur et système déclarés dans le journal source
+- Brute ou calculée : Brute dans le CSV, constante dans l’application
+- Valeurs possibles ou format : Texte descriptif ou valeur fixe « application »
+- Donnée personnelle (oui/non) : oui
+
+**Colonne :** `id_utilisateur`
+- Source : Recherche de `utilisateurs.email` par `charger()` à l’import et par `journaliser()` pour Streamlit
+- Contraintes SQL : `NULL` autorisé, clé étrangère vers `utilisateurs.id_utilisateur` avec `ON DELETE SET NULL`
+- Type : `INTEGER`
+- Signification : Compte associé à la tentative (clé étrangère vers utilisateurs.id_utilisateur)
+- Brute ou calculée : Calculée par correspondance exacte de l’e-mail
+- Valeurs possibles ou format : Entier ou NULL si le compte est inconnu ou supprimé
+- Donnée personnelle (oui/non) : oui
 
 ---
 
 <a id="transformations"></a>
 ## 5. Transformations au chargement (étape 6)
 
-> Une fiche par transformation. Les transformations des procédures de tri (mercredi) vont dans le fichier 03.
+Les chiffres portent sur les deux CSV, avant les écritures de Streamlit et les procédures de tri du fichier 03.
 
-**Transformation 1**
-- Ce qui est fait : …
-- Pourquoi : …
-- Colonnes concernées : …
-- Nombre de lignes modifiées : …
-- Où dans le code (fichier, fonction) : …
+**Transformation 1 — Cellules vides**
+- Ce qui est fait : Chaque chaîne vide devient `None` en Python puis `NULL` dans SQLite.
+- Pourquoi : Distinguer une information absente d’une valeur renseignée. Un consentement absent ne vaut pas accord.
+- Exemple avant/après : Pour `consentement_newsletter`, une cellule vide du CSV devient `NULL` dans SQLite.
+- Colonnes concernées : Dans `clients`, `date_dernier_achat` (173), `consentement_newsletter` (136) et `commentaire_conseiller` (792).
+- Nombre de lignes modifiées : 907 fiches distinctes sur 1 245, soit 1 101 cellules. Plusieurs champs peuvent manquer sur une même fiche.
+- Où dans le code (fichier, fonction) : [Amaury_charger.py](../scripts/Amaury_charger.py), fonction `lire()`.
 
-**Transformation 2**
-- Ce qui est fait : …
-- Pourquoi : …
-- Colonnes concernées : …
-- Nombre de lignes modifiées : …
-- Où dans le code (fichier, fonction) : …
+**Transformation 2 — Conversion numérique**
+- Ce qui est fait : SQLite convertit les chaînes du CSV en entiers pour les quantités et en nombres réels pour les montants à l’insertion.
+- Pourquoi : Permettre les calculs et contrôler le type et le signe des valeurs.
+- Exemple avant/après : Pour `CLI00001`, les chaînes « 4 » et « 645.73 » deviennent respectivement l’entier `4` et le réel `645.73`.
+- Colonnes concernées : `clients.nb_achats` et `clients.montant_total_eur`.
+- Nombre de lignes modifiées : 1 245 fiches, soit 1 245 valeurs par colonne.
+- Où dans le code (fichier, fonction) : [Amaury_charger.py](../scripts/Amaury_charger.py), fonction `charger()`, avec les types définis dans [Amaury_creation.sql](../scripts/Amaury_creation.sql).
+
+**Transformation 3 — Création des comptes**
+- Ce qui est fait : Le chargeur retient les 2 867 succès, extrait les adresses distinctes, les trie puis les numérote à partir de 1.
+- Pourquoi : Créer un compte par adresse ayant réussi à se connecter et reproduire les mêmes identifiants avec les mêmes fichiers.
+- Exemple avant/après : La première adresse dans l’ordre alphabétique des comptes retenus reçoit `id_utilisateur = 1`, quel que soit son nombre de succès.
+- Colonnes concernées : `journal_connexions.resultat` et `identifiant_saisi` en entrée, `utilisateurs.email` et `id_utilisateur` en sortie.
+- Nombre de lignes modifiées : 8 lignes créées dans `utilisateurs`. Les 3 272 événements sources sont conservés.
+- Où dans le code (fichier, fonction) : [Amaury_charger.py](../scripts/Amaury_charger.py), fonction `charger()`.
+
+**Transformation 4 — Rattachement des tentatives**
+- Ce qui est fait : Le chargeur recherche l’identifiant saisi parmi les e-mails des comptes, même en cas d’échec. Il inscrit la clé trouvée ou `NULL`.
+- Pourquoi : Relier les tentatives aux comptes connus tout en conservant les essais inconnus.
+- Exemple avant/après : Pour `EVT00339`, l’identifiant `admin` ne correspond à aucun compte. L’événement est conservé avec `id_utilisateur = NULL`.
+- Colonnes concernées : `journal_connexions.identifiant_saisi`, `utilisateurs.email`, `utilisateurs.id_utilisateur` et `journal_connexions.id_utilisateur`.
+- Nombre de lignes modifiées : 3 272 événements traités, dont 3 200 avec une clé renseignée et 72 avec `NULL`.
+- Où dans le code (fichier, fonction) : [Amaury_charger.py](../scripts/Amaury_charger.py), fonction `charger()`.
+
+### Données conservées en l’état à l’import
+
+- **Codes postaux.** Les 76 codes commençant par zéro ont déjà cinq chiffres dans le CSV. Le stockage en `TEXT` préserve ce zéro, par exemple `02100` pour `CLI00021`.
+- **Doublons et formats de saisie.** Le chargeur conserve les fiches distinctes, la casse des noms et des e-mails ainsi que les séparateurs des téléphones. Ces valeurs permettent de comparer les fiches et de justifier les rapprochements lors de P1.
+- **Consentement.** Les 136 absences de réponse restent identifiables grâce à `NULL`. La règle de la PME les traite comme un refus pour l’envoi de la newsletter, sans les confondre avec un refus explicite dans la base.
+- **Commentaires.** Le texte est conservé pour que P3 puisse repérer les mentions à examiner et mesurer les corrections.
+- **Ancienneté.** Les dates de dernier contact et les horodatages du journal sont repris sans filtrage. P4 et P5 pourront ainsi appliquer leurs durées de conservation respectives à la date de référence du 14 décembre 2026.
+
+### Masquage des mots de passe confié à P5
+
+Le chargeur ne masque rien : les 12 événements contenant un mot de passe saisi par erreur (ex. EVT00118) sont chargés tels quels. C'est la procédure P5 de `tri_rgpd.py` qui les détecte et les remplace par `[masqué]`, ce qui permet de prouver son fonctionnement. Comme P5 supprime d'abord les événements de plus d'un an, elle ne masque que les saisies récentes. Le tri doit être lancé juste après chaque chargement, pour que les mots de passe ne restent pas en clair dans la base.

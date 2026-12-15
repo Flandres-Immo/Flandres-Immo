@@ -38,12 +38,9 @@ def charger(base=DONNEES / "projet.db"):
         con.executemany("INSERT INTO utilisateurs (email, id_utilisateur) VALUES (?, ?)",
                         ids.items())
 
-        # Seuls ces essais inconnus du jeu fourni sont des identifiants vérifiés.
-        essais = {"admin", "root", "test", "direction@pme-exemple.fr", "stagiaire@pme-exemple.fr"}
+        # Saisies reprises telles quelles : le masquage des mots de passe est fait par P5 (tri_rgpd.py).
         for evenement, date, saisie, ip, resultat, navigateur in journal:
             utilisateur = ids.get(saisie)
-            if utilisateur is None and saisie and saisie not in essais:
-                saisie = "[masqué]"
             con.execute("INSERT INTO journal_connexions VALUES (?, ?, ?, ?, ?, ?, ?)",
                         (evenement, date, saisie, ip, resultat, navigateur, utilisateur))
 
