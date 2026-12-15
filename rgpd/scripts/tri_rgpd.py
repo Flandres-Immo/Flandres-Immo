@@ -19,6 +19,7 @@ import hmac
 import os
 import re
 import sqlite3
+import unicodedata
 from datetime import date, datetime
 
 import pandas as pd
@@ -82,6 +83,12 @@ def date_limite(ref, annees):
 # =====================================================================
 # Vos procédures : remplacez chaque TODO, puis exécutez et commitez
 # =====================================================================
+def sans_accents(texte):
+    """Texte en minuscules, sans accents ni espaces en bordure (comparaison des noms en P1)."""
+    decompose = unicodedata.normalize("NFD", str(texte))
+    return "".join(c for c in decompose if unicodedata.category(c) != "Mn").casefold().strip()
+
+
 def p1_doublons(con):
     """P1 · Supprimer les fiches en double d'une même personne.
 
@@ -91,9 +98,39 @@ def p1_doublons(con):
     4. Supprimer les autres fiches de la table clients.
     5. tracer(con, "P1 doublons supprimés", nombre)
     """
-    nb = 0
-    # TODO
+    fiches = lire(con, """
+        SELECT id_client, email, nom, prenom, date_creation, date_dernier_contact,
+               consentement_newsletter
+        FROM clients
+    """)
+    # Clé fiable : l'e-mail sans espaces et en minuscules (jamais le nom seul)
+    fiches["cle"] = fiches["email"].str.strip().str.lower()
+    fiches = fiches[fiches["cle"].notna() & (fiches["cle"] != "")]
+    # Contrôle d'identité : nom + prénom sans casse ni accents (Dupont Cédric = DUPONT Cedric)
+    fiches["identite"] = (fiches["nom"].map(sans_accents) + "|"
+                          + fiches["prenom"].map(sans_accents))
+    fiches["choix"] = fiches["consentement_newsletter"].fillna("vide")
+
+    groupes = fiches[fiches["cle"].duplicated(keep=False)]
+    # Conflit (autre identité ou choix newsletter contradictoires) : pas de suppression
+    conflits = groupes.groupby("cle").filter(
+        lambda g: g["identite"].nunique() > 1 or g["choix"].nunique() > 1)
+    confirmes = groupes[~groupes["cle"].isin(conflits["cle"])]
+
+    # Fiche gardée : dernier contact le plus récent, puis création la plus récente,
+    # puis plus petit id_client ; les achats ne sont pas additionnés
+    confirmes = confirmes.sort_values(
+        ["cle", "date_dernier_contact", "date_creation", "id_client"],
+        ascending=[True, False, False, True])
+    a_supprimer = confirmes.loc[confirmes["cle"].duplicated(), "id_client"].tolist()
+    con.executemany("DELETE FROM clients WHERE id_client = ?",
+                    [(id_client,) for id_client in a_supprimer])
+    nb = len(a_supprimer)
     tracer(con, "P1 doublons supprimés", nb)
+    if not conflits.empty:
+        # Information pour la vérification manuelle, pas une modification
+        print(f"  P1 à vérifier à la main : {conflits['cle'].nunique()} adresse(s) en conflit "
+              f"({', '.join(conflits['id_client'])})")
 
 
 def p2_minimisation(con, ref):
