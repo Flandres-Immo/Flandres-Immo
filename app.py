@@ -11,6 +11,7 @@ from vues.page3 import afficher_locatif
 from vues.page4 import afficher_revenus
 from vues.accueil import decrire_erreur
 from streamlit_extras.stylable_container import stylable_container
+from rgpd.journal import journaliser
 
 
 # ---------------------------------------------------------
@@ -38,6 +39,11 @@ if not st.user.is_logged_in:
             st.write("Connectez-vous avec votre compte Google pour accéder aux indicateurs du marché immobilier résidentiel.")
             st.button("Se connecter avec Google", on_click=st.login, type="primary", width="stretch")
     st.stop()
+
+# Journaliser la connexion une seule fois par session (RGPD, rgpd/journal.py)
+if not st.session_state.get("connexion_journalisee", False):
+    journaliser(st.user.email, True)
+    st.session_state["connexion_journalisee"] = True
 
 
 # Charger le fichier CSS externe

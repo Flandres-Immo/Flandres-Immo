@@ -20,7 +20,7 @@ def lire(nom, colonnes):
 
 
 def charger(base=DONNEES / "projet.db"):
-    schema = (SCRIPTS / "creation.sql").read_text(encoding="utf-8")
+    schema = (SCRIPTS / "Amaury_creation.sql").read_text(encoding="utf-8")
     with closing(sqlite3.connect(base)) as con, con:
         con.execute("PRAGMA foreign_keys = ON")
         con.executescript("BEGIN IMMEDIATE;\n" + schema)
