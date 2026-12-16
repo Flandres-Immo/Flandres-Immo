@@ -43,7 +43,7 @@ Le classement reprend les catégories du brief et les définitions de la CNIL su
 | Colonne | Catégorie | Nécessaire pour l’usage prévu ? | Proposition |
 |---|---|---|---|
 | `id_utilisateur` | Indirectement identifiante | Oui, pour relier les événements au compte | Utiliser la clé interne dans le journal et limiter l’accès à la correspondance avec l’e-mail. |
-| `email` | Directement identifiante | Oui, pour rapprocher l’identité Google du compte local | Conserver une adresse unique par compte. Un succès historique ne suffit pas à établir un droit d’accès actuel. Point ouvert : les vrais comptes Google de l’équipe (`@gmail.com`) ne figurent pas dans la table, leurs connexions restent donc sans compte (NULL). À traiter dans la fiche sur la gestion des accès. |
+| `email` | Directement identifiante | Oui, pour rapprocher l’identité Google du compte local | Conserver une adresse unique par compte. Un succès historique ne suffit pas à établir un droit d’accès actuel. Fait : le droit d’accès vient de la liste `rgpd/donnees/utilisateurs.csv`, tenue par l’administrateur et contrôlée à chaque connexion. Les 5 comptes de l’équipe y figurent et sont chargés dans la table (`id_utilisateur` 9 à 13), leurs connexions sont donc rattachées. |
 
 ### Table journal_connexions
 
@@ -53,7 +53,7 @@ Le classement reprend les catégories du brief et les définitions de la CNIL su
 | `horodatage` | Indirectement identifiante | Oui, pour reconstituer une séquence de tentatives et purger le journal | Conserver la précision à la seconde. Fait : les événements de l’application sont horodatés à l’heure de Paris (`Europe/Paris` dans `rgpd/journal.py`), comme le CSV. |
 | `identifiant_saisi` | Directement identifiante (e-mail), hautement personnelle (mots de passe dans le CSV). Certains essais génériques ne désignent personne à eux seuls | Le rattachement au compte suffit pour les accès connus. Les secrets sont inutiles | Les 12 saisies confidentielles sont masquées par la procédure P5, lancée juste après le chargement. Amélioration à venir : aujourd’hui, `rgpd/journal.py` enregistre encore l’e-mail Google à chaque connexion. Pour les nouveaux événements, ne plus recopier l’e-mail quand la clé `id_utilisateur` suffit et limiter les identifiants inconnus à un marqueur. |
 | `adresse_ip` | Indirectement identifiante | Seulement si la recherche d’un incident le justifie | Limiter l’accès aux traces historiques et maintenir la valeur NULL pour les événements Streamlit. |
-| `resultat` | Indirectement identifiante | Oui, pour distinguer les succès des échecs. Les échecs chez Google ne sont pas visibles dans Streamlit | Conserver les résultats observés et signaler dans le registre que l’application n’enregistre que des succès. |
+| `resultat` | Indirectement identifiante | Oui, pour distinguer les succès des échecs. Les échecs chez Google ne sont pas visibles dans Streamlit | Conserver les résultats observés. Signaler dans le registre que l’application enregistre les succès et les refus du contrôle des habilitations (`echec`), mais pas les échecs de saisie chez Google. |
 | `navigateur` | Indirectement identifiante pour les détails techniques du CSV. La constante « application » est non personnelle isolément | La version détaillée est inutile pour le suivi courant | Réduire la précision des traces historiques et conserver uniquement la source pour les nouvelles sessions. |
 | `id_utilisateur` | Indirectement identifiante | Oui, si le compte est connu | Conserver la clé étrangère facultative. Laisser NULL pour un compte inconnu ou supprimé. |
 
@@ -73,7 +73,7 @@ Le classement reprend les catégories du brief et les définitions de la CNIL su
 - T1 : **Gestion de la relation client.** Suivre les achats, les demandes et les échanges des clients et prospects avec les conseillers. Où : table `clients` (CRM). Base légale : contrat (clients), intérêt légitime (prospects).
 - T2 : **Envoi de la newsletter.** Informer par e-mail les clients et prospects qui l'ont accepté. Où : `email` et `consentement_newsletter` de la table `clients`. Base légale : consentement (un consentement vide vaut non ; pas de consentement seul avant 15 ans).
 - T3 : **Statistiques de la direction.** Analyser l'activité (tranches d'âge, canaux d'acquisition, montants, anciens clients) sans viser une personne. Où : table d'analyse pseudonymisée (P6) et statistiques anonymes après la durée de conservation (P4). Base légale : intérêt légitime.
-- T4 : **Gestion des accès à l'application.** Authentifier les salariés qui consultent le tableau de bord Streamlit. Où : connexion Google (`st.login` dans `app.py`) et table `utilisateurs`. Base légale : intérêt légitime (réserver l'accès aux personnes autorisées).
+- T4 : **Gestion des accès à l'application.** Authentifier les salariés qui consultent le tableau de bord Streamlit et n'ouvrir l'application qu'aux comptes habilités. Où : connexion Google (`st.login` dans `app.py`), liste des habilitations `rgpd/donnees/utilisateurs.csv` contrôlée par `est_autorise()` de `rgpd/journal.py`, et table `utilisateurs`. Base légale : intérêt légitime (réserver l'accès aux personnes autorisées) et obligation de sécurité (art. 32 du RGPD).
 - T5 : **Journalisation des connexions.** Garder la trace des tentatives de connexion pour détecter les intrusions et enquêter sur un incident. Où : table `journal_connexions`, alimentée par le CSV et par `rgpd/journal.py`. Base légale : obligation de sécurité (art. 32 du RGPD) et intérêt légitime. Conservation : 1 an.
 
 ---
@@ -109,7 +109,7 @@ Le classement reprend les catégories du brief et les définitions de la CNIL su
     - secrets (sel de pseudonymisation) dans `.env`, jamais dans le code ;
     - nettoyage des commentaires (P3), suppression des doublons (P1) et minimisation (P2) ;
     - table d'analyse pseudonymisée pour l'application, sans nom, e-mail ni téléphone (P6) ;
-    - accès à l'application protégé par l'authentification Google et journalisé.
+    - accès à l'application protégé par l'authentification Google, réservé aux comptes de la liste des habilitations et journalisé.
 
 ### Fiche T2 · …
 

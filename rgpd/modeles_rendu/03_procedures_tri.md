@@ -194,7 +194,7 @@ Le contrôle crée un dossier temporaire, charge les CSV une seule fois et lance
 
 ```text
 clients 1245
-utilisateurs 8
+utilisateurs 13
 journal_connexions 3272
 Passage 1
 Tri RGPD au 2026-12-14 sur controle.db

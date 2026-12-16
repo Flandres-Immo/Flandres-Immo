@@ -66,7 +66,7 @@ Entité CLIENT
 
 Entité UTILISATEUR
 - Identifiant : id_utilisateur
-- D'où viennent les utilisateurs : Comptes Google autorisés à se connecter à l'application (authentification `st.login` dans `app.py`). La table est chargée avec les 8 identifiants du journal qui ont au moins une connexion réussie. Ce sont les comptes des salariés de la PME (domaine `pme-exemple.fr`), pas des clients : aucun des 19 identifiants du journal ne figure parmi les e-mails du CRM. Il n'y a donc pas d'association entre CLIENT et CONNEXION.
+- D'où viennent les utilisateurs : Comptes Google qui se connectent à l'application (authentification `st.login` dans `app.py`). La table a deux sources. D'une part, les 8 identifiants du journal qui ont au moins une connexion réussie : ce sont les comptes historiques des salariés de la PME (domaine `pme-exemple.fr`). D'autre part, les 5 comptes de l'équipe listés dans `rgpd/donnees/utilisateurs.csv`, la liste des personnes habilitées tenue par l'administrateur. Seule cette liste ouvre l'accès à l'application. Ce ne sont pas des clients : aucun des 19 identifiants du journal ne figure parmi les e-mails du CRM. Il n'y a donc pas d'association entre CLIENT et CONNEXION.
 - Attribut de rattachement : `email`. Au chargement, on compare `identifiant_saisi` du journal à `utilisateur.email` pour rattacher chaque événement à un compte, ou le laisser sans compte (NULL).
 
 Entité CONNEXION
@@ -76,7 +76,7 @@ Association UTILISATEUR — CONNEXION
 
 UTILISATEUR (0,N) ─── EST ASSOCIÉ À ─── (0,1) CONNEXION
 
-- Cardinalité côté UTILISATEUR, avec la phrase qui la justifie : Un utilisateur peut avoir zéro à plusieurs tentatives de connexion. Aujourd'hui, les 8 utilisateurs chargés ont tous au moins une connexion, mais un compte qui vient d'être créé peut n'en avoir encore aucune.
+- Cardinalité côté UTILISATEUR, avec la phrase qui la justifie : Un utilisateur peut avoir zéro à plusieurs tentatives de connexion. Les 8 comptes issus du journal ont tous au moins une connexion. En revanche, un compte habilité qui ne s'est pas encore connecté n'en a aucune : c'est le cas, au 16 décembre 2026, de 4 des 5 comptes de l'équipe.
 - Cardinalité côté CONNEXION, avec la phrase qui la justifie : Une tentative est associée à zéro ou un utilisateur. Si l’identifiant saisi est inconnu, on conserve l’événement sans le rattacher à un compte. Les données le confirment : sur les 19 identifiants du journal, 11 ne correspondent à aucun utilisateur (`admin`, `root`, `test`, `direction@…`, `stagiaire@…` et 6 mots de passe différents saisis par erreur dans 12 événements), soit 72 événements sans compte.
 - Que fait-on d'une tentative avec un identifiant inconnu : L'événement est conservé sans être rattaché à un compte : la clé étrangère `id_utilisateur` reste vide (NULL). On le garde car une série d'échecs avec des identifiants inconnus peut signaler une tentative d'intrusion.
 
@@ -108,20 +108,24 @@ Contraintes posées et justification :
 Nombre de lignes chargées :
 
 - clients : 1 245
-- utilisateurs : 8
+- utilisateurs : 13, soit 8 comptes issus du journal et 5 comptes habilités de `utilisateurs.csv`
 - connexions : 3 272, dont 72 sans compte. Parmi ces 72 événements, 60 portent sur des identifiants génériques ou inconnus et 12 contiennent un mot de passe saisi par erreur (6 mots de passe différents). Ces 12 saisies sont chargées telles quelles : leur masquage est confié à la procédure P5 de `tri_rgpd.py`, lancée juste après le chargement.
 
 ### Journalisation depuis l'application (étape 5)
 
-**Fichier et fonction modifiés.** Dans [`app.py`](../../app.py), la fonction `journaliser(identifiant, succes)`, adaptée du brief, écrit dans la table `journal_connexions` de `rgpd/donnees/projet.db`. L’application l’appelle dès qu’elle constate que la session Streamlit est authentifiée. Le témoin `st.session_state["connexion_journalisee"]` évite une nouvelle écriture lorsque l’utilisateur change de filtre dans la même session.
+**Fichier et fonction modifiés.** Dans [journal.py](../journal.py), la fonction `journaliser(identifiant, succes)`, adaptée du brief et appelée par [`app.py`](../../app.py), écrit dans la table `journal_connexions` de `rgpd/donnees/projet.db`. L’application l’appelle dès qu’elle constate que la session Streamlit est authentifiée. Le témoin `st.session_state["connexion_journalisee"]` évite une nouvelle écriture lorsque l’utilisateur change de filtre dans la même session.
 
-**Données enregistrées.** Chaque événement reçoit un identifiant préfixé par `APP`, un horodatage, l’e-mail fourni par Google et le résultat `succes`. Si cet e-mail correspond à un compte de la table `utilisateurs`, la fonction renseigne `id_utilisateur`. Sinon, cette clé reste à `NULL`. Le champ `navigateur` contient la mention `application` et `adresse_ip` reste à `NULL`.
+**Contrôle des habilitations.** Après la connexion Google, `app.py` vérifie avec `est_autorise(email)` de [journal.py](../journal.py) que l’adresse figure dans `rgpd/donnees/utilisateurs.csv`. La comparaison ignore la casse et les espaces. Le fichier est relu à chaque appel, ce qui applique un ajout ou un retrait sans redémarrer l’application. Une personne absente de la liste voit le message « Vous n’êtes pas habilité à accéder à cette application », avec un bouton de déconnexion. L’exécution s’arrête là (`st.stop()`) et aucun onglet n’est construit. Si le fichier manque ou est illisible, tout le monde est refusé. Le fichier contient aussi une colonne `role_utilisateur` (`Admin` ou `User`), que l’application n’exploite pas encore. Comme la base, ce fichier est exclu du dépôt (`*.csv`).
+
+**Données enregistrées.** Chaque événement reçoit un identifiant préfixé par `APP`, un horodatage, l’e-mail fourni par Google et le résultat : `succes` pour un compte habilité, `echec` pour un compte refusé par le contrôle des habilitations. Le refus est noté une seule fois par session (témoin `st.session_state["refus_journalise"]`). Si cet e-mail correspond à un compte de la table `utilisateurs`, la fonction renseigne `id_utilisateur`. Sinon, cette clé reste à `NULL`. Le champ `navigateur` contient la mention `application` et `adresse_ip` reste à `NULL`.
 
 **Limites de l’authentification Google.** Google vérifie le mot de passe. L’application ne le reçoit jamais et ne le conserve donc pas dans le journal. Elle ne voit pas non plus les échecs de saisie chez Google. Une nouvelle session Streamlit peut retrouver un compte déjà authentifié et produire un événement sans nouvelle saisie des identifiants. Le journal compte donc les sessions authentifiées observées par l’application.
 
 **Vérifications du 15 décembre 2026.** Les changements de filtres testés n’ont ajouté aucune ligne. Lors du test de déconnexion, le compteur est resté à 3 277 événements. La reconnexion suivante a ajouté un seul succès à 13 h 16 min 07 s, portant le total à 3 278 événements, dont 6 préfixés par `APP`. L’origine des écritures supplémentaires observées lors des premiers essais reste indéterminée.
 
-**Hébergement et redéploiement.** Le journal est stocké dans un fichier SQLite local. Sur Streamlit Community Cloud, un redéploiement peut entraîner la perte des événements ajoutés depuis le dernier déploiement.
+**Vérifications du 16 décembre 2026 (contrôle des habilitations).** Avec un compte présent dans `utilisateurs.csv`, l’application s’ouvre et un `succes` est enregistré. Après mise en commentaire de ce compte dans le fichier, plusieurs tentatives dans deux sessions ont affiché le message de refus et ajouté deux `echec`, un par session, rattachés au compte (`id_utilisateur` = 10). Une fois la ligne rétablie, la reconnexion a ajouté un `succes`.
+
+**Hébergement et redéploiement.** Le journal est stocké dans un fichier SQLite local. Sur Streamlit Community Cloud, un redéploiement peut entraîner la perte des événements ajoutés depuis le dernier déploiement. De même, `utilisateurs.csv` n’étant pas dans le dépôt, il est absent de la version en ligne : tous les comptes y seraient refusés. Le mode de mise à disposition de la liste en ligne reste à décider.
 
 ---
 
@@ -305,16 +309,16 @@ Les contraintes sont celles de [la définition SQL](../scripts/Amaury_creation.s
 - Contraintes SQL : `INTEGER PRIMARY KEY` (unique, attribuée par SQLite si omise)
 - Type : `INTEGER`
 - Signification : Identifiant interne du compte (clé primaire)
-- Brute ou calculée : Calculée par numérotation des e-mails triés
-- Valeurs possibles ou format : Entier de 1 à 8 au chargement initial
+- Brute ou calculée : Calculée par numérotation des e-mails triés du journal, suivis des comptes de `utilisateurs.csv` dans l’ordre du fichier
+- Valeurs possibles ou format : Entier de 1 à 13 au chargement : 1 à 8 pour les comptes du journal, 9 à 13 pour les comptes habilités
 - Donnée personnelle (oui/non) : oui
 
 **Colonne :** `email`
-- Source : `journal_connexions.csv`, champ `identifiant_saisi` des événements réussis, dédoublonné par `charger()`
+- Source : `journal_connexions.csv`, champ `identifiant_saisi` des événements réussis, dédoublonné par `charger()`, puis colonne `email` de `utilisateurs.csv` (adresses absentes du journal)
 - Contraintes SQL : `NOT NULL` et `UNIQUE`
 - Type : `TEXT`
-- Signification : Adresse du compte ayant au moins une connexion réussie dans le CSV
-- Brute ou calculée : Brute, extraite du journal après sélection des comptes
+- Signification : Adresse d’un compte ayant au moins une connexion réussie dans le CSV du journal, ou d’un compte habilité par l’administrateur
+- Brute ou calculée : Brute, extraite du journal après sélection des comptes ou reprise de la liste des habilitations
 - Valeurs possibles ou format : Adresse e-mail unique
 - Donnée personnelle (oui/non) : oui
 
@@ -407,11 +411,11 @@ Les chiffres portent sur les deux CSV, avant les écritures de Streamlit et les 
 - Où dans le code (fichier, fonction) : [Amaury_charger.py](../scripts/Amaury_charger.py), fonction `charger()`, avec les types définis dans [Amaury_creation.sql](../scripts/Amaury_creation.sql).
 
 **Transformation 3 — Création des comptes**
-- Ce qui est fait : Le chargeur retient les 2 867 succès, extrait les adresses distinctes, les trie puis les numérote à partir de 1.
-- Pourquoi : Créer un compte par adresse ayant réussi à se connecter et reproduire les mêmes identifiants avec les mêmes fichiers.
-- Exemple avant/après : La première adresse dans l’ordre alphabétique des comptes retenus reçoit `id_utilisateur = 1`, quel que soit son nombre de succès.
-- Colonnes concernées : `journal_connexions.resultat` et `identifiant_saisi` en entrée, `utilisateurs.email` et `id_utilisateur` en sortie.
-- Nombre de lignes modifiées : 8 lignes créées dans `utilisateurs`. Les 3 272 événements sources sont conservés.
+- Ce qui est fait : Le chargeur retient les 2 867 succès, extrait les adresses distinctes, les trie puis les numérote à partir de 1. Il ajoute ensuite, dans l’ordre du fichier, les adresses de `utilisateurs.csv` qui ne figurent pas déjà parmi ces comptes.
+- Pourquoi : Créer un compte par adresse ayant réussi à se connecter, ajouter les comptes habilités par l’administrateur pour que leurs connexions soient rattachées, et reproduire les mêmes identifiants avec les mêmes fichiers.
+- Exemple avant/après : La première adresse dans l’ordre alphabétique des comptes du journal reçoit `id_utilisateur = 1`, quel que soit son nombre de succès. La première ligne de `utilisateurs.csv` reçoit `id_utilisateur = 9`.
+- Colonnes concernées : `journal_connexions.resultat` et `identifiant_saisi`, puis `email` de `utilisateurs.csv` en entrée ; `utilisateurs.email` et `id_utilisateur` en sortie.
+- Nombre de lignes modifiées : 13 lignes créées dans `utilisateurs` (8 du journal, 5 de la liste des habilitations). Les 3 272 événements sources sont conservés.
 - Où dans le code (fichier, fonction) : [Amaury_charger.py](../scripts/Amaury_charger.py), fonction `charger()`.
 
 **Transformation 4 — Rattachement des tentatives**
