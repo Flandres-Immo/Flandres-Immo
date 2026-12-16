@@ -1,7 +1,7 @@
 # 03 · Procédures de tri RGPD
 
-**Groupe :**
-**Membres :**
+**Groupe :** Flandres-Immo
+**Membres :** Amaury Ducoulombier, Franck Le Fur, Taïma Ouissi, Hassan Tahiri
 **À remplir : mercredi 16 (étape 11) et jeudi 17 (étapes 13 et 14)**
 
 > Remplissez dans l'ordre. Remplacez chaque `…` par votre réponse.
@@ -188,7 +188,7 @@ Depuis `depot/`, avec l’environnement Python du projet activé, lancer le [con
 python -B rgpd/scripts/verifier_tri.py
 ```
 
-Le contrôle crée un dossier temporaire, charge les CSV une seule fois et lance deux processus `tri_rgpd.py --base controle.db --date 2026-12-14` avec la même clé aléatoire. Le fichier temporaire est supprimé à la fin. La base locale `projet.db` et le secret du projet restent intacts. Les compteurs de référence correspondent aux CSV fournis.
+Le contrôle crée un dossier temporaire, charge les CSV une seule fois et lance deux processus `tri_rgpd.py --base controle.db --date 2026-12-14` avec la même clé aléatoire. Le fichier temporaire est supprimé à la fin. La base locale `projet.db` et le secret du projet restent intacts. Les compteurs de référence correspondent aux CSV fournis. Sorties ci-dessous : essai relancé le 16/12/2026, identique à celui du 15/12/2026 hormis l’heure des traces et le nombre de comptes de la table `utilisateurs` (13 au lieu de 8, après l’ajout des comptes habilités).
 
 **Sorties des deux passages.** La liste des paires à examiner n’est plus affichée : elle est enregistrée dans la table `p1_a_verifier`.
 
@@ -225,23 +225,23 @@ Tri RGPD au 2026-12-14 sur controle.db
 **Journal des deux passages et résultat du contrôle.** Le contrôle compare les lignes des six tables (dont `p1_a_verifier`) indépendamment de leur ordre. Il vérifie séparément que les neuf premières traces restent intactes et que huit nouvelles traces sont ajoutées. Au second passage, P2 sort dès qu’elle constate l’absence de la colonne de naissance.
 
 ```text
-2026-12-15T16:06:42 | P1 doublons supprimés | 8
-2026-12-15T16:06:42 | P2 dates de naissance remplacées | 1237
-2026-12-15T16:06:42 | P2 consentements invalides retirés | 140
-2026-12-15T16:06:42 | P3 commentaires vidés | 54
-2026-12-15T16:06:42 | P3 commentaires masqués | 176
-2026-12-15T16:06:42 | P4 clients inactifs anonymisés | 366
-2026-12-15T16:06:42 | P5 événements trop anciens supprimés | 1950
-2026-12-15T16:06:42 | P5 saisies masquées | 3
-2026-12-15T16:06:42 | P6 table clients_analyse recréée | 871
-2026-12-15T16:06:43 | P1 doublons supprimés | 0
-2026-12-15T16:06:43 | P2 date de naissance déjà remplacée | 0
-2026-12-15T16:06:43 | P3 commentaires vidés | 0
-2026-12-15T16:06:43 | P3 commentaires masqués | 0
-2026-12-15T16:06:43 | P4 clients inactifs anonymisés | 0
-2026-12-15T16:06:43 | P5 événements trop anciens supprimés | 0
-2026-12-15T16:06:43 | P5 saisies masquées | 0
-2026-12-15T16:06:44 | P6 table clients_analyse recréée | 871
+2026-12-16T12:12:53 | P1 doublons supprimés | 8
+2026-12-16T12:12:53 | P2 dates de naissance remplacées | 1237
+2026-12-16T12:12:53 | P2 consentements invalides retirés | 140
+2026-12-16T12:12:53 | P3 commentaires vidés | 54
+2026-12-16T12:12:53 | P3 commentaires masqués | 176
+2026-12-16T12:12:53 | P4 clients inactifs anonymisés | 366
+2026-12-16T12:12:53 | P5 événements trop anciens supprimés | 1950
+2026-12-16T12:12:53 | P5 saisies masquées | 3
+2026-12-16T12:12:53 | P6 table clients_analyse recréée | 871
+2026-12-16T12:12:55 | P1 doublons supprimés | 0
+2026-12-16T12:12:55 | P2 date de naissance déjà remplacée | 0
+2026-12-16T12:12:55 | P3 commentaires vidés | 0
+2026-12-16T12:12:55 | P3 commentaires masqués | 0
+2026-12-16T12:12:55 | P4 clients inactifs anonymisés | 0
+2026-12-16T12:12:55 | P5 événements trop anciens supprimés | 0
+2026-12-16T12:12:55 | P5 saisies masquées | 0
+2026-12-16T12:12:55 | P6 table clients_analyse recréée | 871
 OK : six tables identiques, HMAC, intégrité et clés étrangères vérifiés.
 ```
 

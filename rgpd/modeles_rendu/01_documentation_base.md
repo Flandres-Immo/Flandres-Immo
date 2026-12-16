@@ -1,7 +1,7 @@
 # 01 · Documentation de la base
 
-**Groupe :**
-**Membres :**
+**Groupe :** Flandres-Immo
+**Membres :** Amaury Ducoulombier, Franck Le Fur, Taïma Ouissi, Hassan Tahiri
 **À remplir : lundi 14 (étapes 2 à 6)**
 
 > Remplissez dans l'ordre. Remplacez chaque `...` par votre réponse. Ne supprimez pas les titres.

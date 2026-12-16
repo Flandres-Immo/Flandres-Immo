@@ -1,7 +1,7 @@
 # 04 · Note de veille réglementaire
 
-**Groupe :**
-**Membres :**
+**Groupe :** Flandres-Immo
+**Membres :** Amaury Ducoulombier, Franck Le Fur, Taïma Ouissi, Hassan Tahiri
 **À remplir : jeudi 17 après-midi (étape 15)**
 **Thématique : les règles de la PME sont-elles conformes, et où sont hébergées nos données ?**
 

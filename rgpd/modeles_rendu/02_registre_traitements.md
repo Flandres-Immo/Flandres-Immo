@@ -1,7 +1,7 @@
 # 02 · Inventaire des données personnelles et registre des traitements
 
-**Groupe :**
-**Membres :**
+**Groupe :** Flandres-Immo
+**Membres :** Amaury Ducoulombier, Franck Le Fur, Taïma Ouissi, Hassan Tahiri
 **À remplir : mardi 15 (étapes 7 à 10)**
 
 > Remplissez dans l'ordre. Remplacez chaque `…` par votre réponse.

@@ -1,7 +1,7 @@
 """Procédures de tri RGPD de la base du projet (S51).
 
-Groupe : …
-Membres : …
+Groupe : Flandres-Immo
+Membres : Amaury Ducoulombier, Franck Le Fur, Taïma Ouissi, Hassan Tahiri
 
 Lancement (le secret est lu dans l'environnement, jamais écrit ici) :
     Windows PowerShell :  $env:SEL_PSEUDO="votre-secret" ; python scripts/tri_rgpd.py --base donnees/projet.db --date 2026-12-14
@@ -89,7 +89,7 @@ def date_limite(ref, annees):
 
 
 # =====================================================================
-# Vos procédures : remplacez chaque TODO, puis exécutez et commitez
+# Procédures P1 à P6
 # =====================================================================
 def sans_accents(texte):
     """Texte en minuscules, sans accents ni espaces en bordure (comparaison des noms en P1)."""
