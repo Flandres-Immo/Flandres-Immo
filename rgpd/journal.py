@@ -1,4 +1,5 @@
 """Journalisation des connexions à l'application dans la base RGPD (S51, étape 5)."""
+import csv
 import logging
 import sqlite3
 from contextlib import closing
@@ -7,6 +8,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 BASE_RGPD = Path(__file__).resolve().parent / "donnees" / "projet.db"
+# Comptes habilités à entrer dans l'application (colonnes « email » et « role_utilisateur »).
+LISTE_UTILISATEURS = Path(__file__).resolve().parent / "donnees" / "utilisateurs.csv"
 
 # Heure de Paris, comme le journal fourni : sur un serveur cloud, l'heure locale est l'UTC.
 FUSEAU = ZoneInfo("Europe/Paris")
@@ -50,3 +53,25 @@ def journaliser(identifiant, succes):
             )
     except sqlite3.Error:
         logging.getLogger(__name__).exception("Journalisation de la connexion impossible")
+
+
+def est_autorise(email):
+    """Vrai si l'e-mail figure dans utilisateurs.csv (liste tenue par l'administrateur).
+
+    Le fichier est relu à chaque appel : un ajout ou un retrait s'applique sans redémarrer.
+    Sans fichier ou en cas d'erreur de lecture, on refuse l'accès :
+    mieux vaut bloquer un salarié que laisser entrer n'importe quel compte Google.
+    """
+    if not email or not LISTE_UTILISATEURS.exists():
+        return False
+    try:
+        with LISTE_UTILISATEURS.open(encoding="utf-8-sig", newline="") as fichier:
+            autorises = {
+                ligne["email"].strip().lower()
+                for ligne in csv.DictReader(fichier, delimiter=";")
+                if ligne.get("email")
+            }
+    except (OSError, KeyError, csv.Error):
+        logging.getLogger(__name__).exception("Lecture de la liste des utilisateurs impossible")
+        return False
+    return email.strip().lower() in autorises

@@ -33,8 +33,11 @@ def charger(base=DONNEES / "projet.db"):
             "id_evenement", "horodatage", "identifiant_saisi",
             "adresse_ip", "resultat", "navigateur",
         ]))
+        # Comptes du journal (connexion réussie), puis comptes habilités de utilisateurs.csv.
         comptes = sorted({ligne[2] for ligne in journal if ligne[4] == "succes"})
-        ids = {email: i for i, email in enumerate(comptes, start=1)}
+        habilites = [email for email, _role in lire("utilisateurs.csv", ["email", "role_utilisateur"])
+                     if email and email not in comptes]
+        ids = {email: i for i, email in enumerate(comptes + habilites, start=1)}
         con.executemany("INSERT INTO utilisateurs (email, id_utilisateur) VALUES (?, ?)",
                         ids.items())
 
