@@ -42,8 +42,8 @@ Le classement reprend les catégories du brief et les définitions de la CNIL su
 
 | Colonne | Catégorie | Nécessaire pour l’usage prévu ? | Proposition |
 |---|---|---|---|
-| `id_utilisateur` | Indirectement identifiante | Oui, pour relier les événements au compte | Utiliser la clé interne dans le journal et limiter l’accès à la correspondance avec l’e-mail. |
-| `email` | Directement identifiante | Oui, pour rapprocher l’identité Google du compte local | Conserver une adresse unique par compte. Un succès historique ne suffit pas à établir un droit d’accès actuel. Fait : le droit d’accès vient de la liste `rgpd/donnees/utilisateurs.csv`, tenue par l’administrateur et contrôlée à chaque connexion. Les 5 comptes de l’équipe y figurent et sont chargés dans la table (`id_utilisateur` 9 à 13), leurs connexions sont donc rattachées. |
+| `rôle_utilisateur` | Non personnel | Oui, pour déterminer le rôle de l'utilisateur quand il se connecte à l'application | Néant. |
+| `email` | Directement identifiante | Oui, pour rapprocher l’identité Google du compte local | Conserver une adresse unique par compte. Un succès historique ne suffit pas à établir un droit d’accès actuel. Fait : le droit d’accès vient de la liste `rgpd/donnees/utilisateurs.csv`, tenue par l’administrateur et contrôlée à chaque connexion.|
 
 ### Table journal_connexions
 
@@ -51,11 +51,11 @@ Le classement reprend les catégories du brief et les définitions de la CNIL su
 |---|---|---|---|
 | `id_evenement` | Indirectement identifiante | Oui, pour retrouver une tentative lors d’un contrôle | Conserver une référence unique pendant la durée du journal, fixée à un an. |
 | `horodatage` | Indirectement identifiante | Oui, pour reconstituer une séquence de tentatives et purger le journal | Conserver la précision à la seconde. Fait : les événements de l’application sont horodatés à l’heure de Paris (`Europe/Paris` dans `rgpd/journal.py`), comme le CSV. |
-| `identifiant_saisi` | Directement identifiante (e-mail), hautement personnelle (mots de passe dans le CSV). Certains essais génériques ne désignent personne à eux seuls | Le rattachement au compte suffit pour les accès connus. Les secrets sont inutiles | Les 12 saisies confidentielles sont masquées par la procédure P5, lancée juste après le chargement. Amélioration à venir : aujourd’hui, `rgpd/journal.py` enregistre encore l’e-mail Google à chaque connexion. Pour les nouveaux événements, ne plus recopier l’e-mail quand la clé `id_utilisateur` suffit et limiter les identifiants inconnus à un marqueur. |
+| `identifiant_saisi` | Directement identifiante (e-mail), hautement personnelle (mots de passe dans le CSV). Certains essais génériques ne désignent personne à eux seuls | Le rattachement au compte suffit pour les accès connus. Les secrets sont inutiles | Les 12 saisies confidentielles sont masquées par la procédure P5, lancée juste après le chargement. Amélioration à venir : aujourd’hui, `rgpd/journal.py` enregistre encore l’e-mail Google à chaque connexion.|
 | `adresse_ip` | Indirectement identifiante | Seulement si la recherche d’un incident le justifie | Limiter l’accès aux traces historiques et maintenir la valeur NULL pour les événements Streamlit. |
 | `resultat` | Indirectement identifiante | Oui, pour distinguer les succès des échecs. Les échecs chez Google ne sont pas visibles dans Streamlit | Conserver les résultats observés. Signaler dans le registre que l’application enregistre les succès et les refus du contrôle des habilitations (`echec`), mais pas les échecs de saisie chez Google. |
 | `navigateur` | Indirectement identifiante pour les détails techniques du CSV. La constante « application » est non personnelle isolément | La version détaillée est inutile pour le suivi courant | Réduire la précision des traces historiques et conserver uniquement la source pour les nouvelles sessions. |
-| `id_utilisateur` | Indirectement identifiante | Oui, si le compte est connu | Conserver la clé étrangère facultative. Laisser NULL pour un compte inconnu ou supprimé. |
+
 
 ### Les trois colonnes les plus risquées
 
@@ -111,55 +111,108 @@ Le classement reprend les catégories du brief et les définitions de la CNIL su
     - table d'analyse pseudonymisée pour l'application, sans nom, e-mail ni téléphone (P6) ;
     - accès à l'application protégé par l'authentification Google, réservé aux comptes de la liste des habilitations et journalisé.
 
-### Fiche T2 · …
+### Fiche T2 · Envoi de la newsletter
 
-**Rédigée par :** …
+**Rédigée par :** Franck
 
-- Responsable du traitement et contact : …
-- Finalité (en une phrase) : …
-- Base légale, et pourquoi celle-ci : …
-- Personnes concernées : …
-- Catégories de données (signalez les données sensibles) : …
-- Destinataires (qui y accède) : …
-- Hébergement et transferts hors UE (vérifié comment ?) : …
-- Durée de conservation et point de départ : …
-- Ce qui se passe à la fin de la durée : …
-- Mesures de sécurité : …
+- Responsable du traitement et contact : la PME, représentée par sa direction. Contact : référent données personnelles de la PME (à désigner, avec une adresse dédiée).
+- Finalité (en une phrase) : informer par e-mail de l'actualité de la PME les clients et prospects qui ont accepté de recevoir la newsletter.
+- Base légale, et pourquoi celle-ci :
+    - consentement (art. 6.1.a du RGPD), car la personne choisit elle-même de recevoir la newsletter et peut retirer ce choix à tout moment (art. 7) ;
+    - un choix vide vaut refus : aucun envoi sans « oui » explicite ;
+    - avant 15 ans, le « oui » du mineur seul ne suffit pas : il faut aussi l'accord du titulaire de l'autorité parentale (art. 8 du RGPD et art. 45 de la loi Informatique et Libertés). Le fichier ne contient aucune preuve d'un tel accord, donc ces « oui » sont passés à « non » (procédure P2).
+- Personnes concernées : clients et prospects ayant répondu « oui ». Dans le CRM brut : 691 « oui », 418 « non » et 136 choix vides sur 1 245 fiches ; 5 « oui » concernent des moins de 15 ans.
+- Catégories de données (signalez les données sensibles) :
+    - adresse e-mail ;
+    - choix newsletter (`consentement_newsletter`) ;
+    - date de naissance, uniquement pour contrôler l'âge (remplacée par la tranche d'âge par P2) ;
+    - aucune donnée sensible.
+- Destinataires (qui y accède) : la personne chargée des campagnes à la PME. L'outil d'envoi n'est pas identifié dans le projet : s'il s'agit d'un prestataire, il devient sous-traitant et doit être inscrit ici avec son contrat (art. 28).
+- Hébergement et transferts hors UE (vérifié comment ?) : les adresses et les choix sont dans la base SQLite locale (`rgpd/donnees/projet.db`), exclue du dépôt Git (vérifié avec `git check-ignore`). Aucun envoi n'est fait depuis l'application. Le lieu d'hébergement de l'outil d'envoi reste à vérifier avant la première campagne.
+- Durée de conservation et point de départ : jusqu'au retrait du consentement, et au plus tard 3 ans après le dernier contact émanant de la personne (même règle que T1). Au 14/12/2026, 216 des 691 « oui » dépassent ce délai et ne doivent plus recevoir la newsletter.
+- Ce qui se passe à la fin de la durée : la fiche est supprimée par la procédure P4 avec le reste des données du client. En cas de désabonnement, le choix passe à « non » et l'adresse n'est plus utilisée pour la newsletter.
+- Mesures de sécurité :
+    - choix vides et « oui » des moins de 15 ans passés à « non » par P2 (132 fiches corrigées lors du test du 16/12) ;
+    - lien de désabonnement dans chaque envoi et prise en compte des retraits ;
+    - liste des destinataires contrôlée avant chaque envoi (âge, délai de 3 ans, doublons) ;
+    - à prévoir : conserver la date et la source de chaque consentement pour pouvoir en apporter la preuve.
 
-### Fiche T3 · …
+### Fiche T3 · Statistiques de la direction
 
-**Rédigée par :** …
+**Rédigée par :** Taïma
 
-- Responsable du traitement et contact : …
-- Finalité (en une phrase) : …
-- Base légale, et pourquoi celle-ci : …
-- Personnes concernées : …
-- Catégories de données (signalez les données sensibles) : …
-- Destinataires (qui y accède) : …
-- Hébergement et transferts hors UE (vérifié comment ?) : …
-- Durée de conservation et point de départ : …
-- Ce qui se passe à la fin de la durée : …
-- Mesures de sécurité : …
+- Responsable du traitement et contact : la PME, représentée par sa direction. Contact : référent données personnelles de la PME (à désigner, avec une adresse dédiée).
+- Finalité (en une phrase) : analyser l'activité commerciale (tranches d'âge, canaux d'acquisition, nombre d'achats, montants) sans viser une personne en particulier.
+- Base légale, et pourquoi celle-ci : intérêt légitime (art. 6.1.f du RGPD), car la PME a besoin de piloter son activité et l'atteinte aux personnes est faible : la table d'analyse ne contient ni nom, ni e-mail, ni téléphone, et l'application n'affiche que des totaux par groupe.
+- Personnes concernées : clients et prospects encore présents dans le CRM après le tri (842 fiches lors du test du 16/12) ; les fiches supprimées par P4 ne comptent plus que dans un total anonyme.
+- Catégories de données (signalez les données sensibles) :
+    - table `clients_analyse` (P6) : pseudonyme `pseudo_client`, tranche d'âge, canal d'acquisition, nombre d'achats, montant total ;
+    - table `clients_inactifs_stats` (P4) : un seul total anonyme (effectif, nombre d'achats, montant) ;
+    - aucune donnée sensible. Les commentaires des conseillers ne sont pas copiés.
+    - **`clients_analyse` n'est pas anonyme** : tant que le sel `SEL_PSEUDO` et la table `clients` existent, le pseudonyme peut être recalculé à partir d'un e-mail connu. La table reste une donnée personnelle (art. 4.5 et considérant 26 du RGPD).
+- Destinataires (qui y accède) : la direction et les salariés habilités à l'application, par l'onglet « Clients » (`vues/clients.py`), qui n'affiche que des totaux par tranche d'âge et par canal. Personne ne consulte les lignes une à une.
+- Hébergement et transferts hors UE (vérifié comment ?) : les deux tables sont dans la base SQLite locale (`rgpd/donnees/projet.db`), exclue du dépôt Git (vérifié avec `git check-ignore`). L'application déployée sur Streamlit Community Cloud, hébergée aux États-Unis, ne reçoit pas cette base : l'onglet « Clients » y affiche « Synthèse indisponible » (vérifié dans `vues/clients.py`). Pas de transfert hors UE tant que la base reste locale. Les données immobilières de Snowflake et DuckDB ne contiennent aucune donnée client.
+- Durée de conservation et point de départ : `clients_analyse` est recréée à chaque passage du tri. Une fiche en sort dès qu'elle est supprimée du CRM, donc au plus tard 3 ans après le dernier contact (même règle que T1). Le total anonyme de P4 n'a pas de durée limitée, car il ne permet plus d'identifier personne.
+- Ce qui se passe à la fin de la durée : la ligne pseudonymisée disparaît au tri suivant. Seul le total anonyme reste.
+- Mesures de sécurité :
+    - pseudonyme HMAC-SHA256 calculé avec un secret rangé dans `.env` ou `st.secrets`, jamais dans le dépôt Git ; sans secret, le script s'arrête sans rien modifier ;
+    - aucune colonne directement identifiante dans `clients_analyse` (vérifié par `verifier_tri.py`) ;
+    - lecture seule de la base par l'application et affichage limité à deux répartitions séparées, pour éviter les croisements trop fins ;
+    - accès à l'application réservé aux comptes habilités (T4) et journalisé (T5).
 
-### Fiche T4 · …
+### Fiche T4 · Gestion des accès à l'application
 
-**Rédigée par :** …
+**Rédigée par :** Hassan
 
-- Responsable du traitement et contact : …
-- Finalité (en une phrase) : …
-- Base légale, et pourquoi celle-ci : …
-- Personnes concernées : …
-- Catégories de données (signalez les données sensibles) : …
-- Destinataires (qui y accède) : …
-- Hébergement et transferts hors UE (vérifié comment ?) : …
-- Durée de conservation et point de départ : …
-- Ce qui se passe à la fin de la durée : …
-- Mesures de sécurité : …
+- Responsable du traitement et contact : la PME, représentée par sa direction. Contact : référent données personnelles de la PME (à désigner, avec une adresse dédiée) ; l'administrateur de l'application tient la liste des habilitations.
+- Finalité (en une phrase) : authentifier les salariés qui se connectent au tableau de bord Streamlit et n'ouvrir l'application qu'aux comptes habilités.
+- Base légale, et pourquoi celle-ci :
+    - intérêt légitime (art. 6.1.f du RGPD), car la PME doit réserver ses données aux personnes autorisées, et les salariés s'attendent à devoir s'identifier pour accéder à un outil de travail ;
+    - obligation de sécurité (art. 32 du RGPD), qui impose de contrôler les accès.
+- Personnes concernées : les salariés habilités, soit les 5 comptes de l'équipe inscrits dans `rgpd/donnees/utilisateurs.csv`, et toute personne qui tente de se connecter avec un compte Google.
+- Catégories de données (signalez les données sensibles) :
+    - adresse e-mail du compte Google ;
+    - nom affiché par Google (visible dans la barre latérale, non enregistré) ;
+    - rôle dans l'application (`role_utilisateur` : User, Manager ou Admin) ;
+    - aucun mot de passe : il est saisi chez Google et n'est jamais reçu par l'application ;
+    - aucune donnée sensible.
+- Destinataires (qui y accède) : l'administrateur de l'application, qui tient la liste des habilitations ; Google, qui fournit l'authentification.
+- Hébergement et transferts hors UE (vérifié comment ?) :
+    - la liste des habilitations et la table `utilisateurs` sont sur le poste local, exclues du dépôt Git (vérifié avec `git check-ignore`) ;
+    - l'authentification passe par Google, et l'application en ligne est hébergée par Streamlit Community Cloud aux États-Unis (documentation de Streamlit, voir la note 04) : l'e-mail du salarié est donc transféré hors UE ;
+    - à vérifier : la certification de Google et de Streamlit dans la liste officielle UE–États-Unis (Data Privacy Framework), ou à défaut des clauses contractuelles types ;
+    - la liste `utilisateurs.csv` n'est pas versionnée : sur l'application en ligne, elle reste à déployer par un moyen sûr (par exemple `st.secrets`), sinon tous les accès sont refusés.
+- Durée de conservation et point de départ : tant que le salarié est habilité, à compter de son inscription dans la liste. Les traces de connexion relèvent de T5 (1 an).
+- Ce qui se passe à la fin de la durée : au départ du salarié ou à la fin de son habilitation, l'administrateur retire son adresse de `utilisateurs.csv`. Le fichier est relu à chaque connexion, donc le refus s'applique sans redémarrer l'application.
+- Mesures de sécurité :
+    - authentification déléguée à Google, sans mot de passe stocké par la PME ;
+    - contrôle de la liste à chaque connexion par `est_autorise()` (`rgpd/journal.py`) ; en l'absence de liste ou en cas d'erreur de lecture, l'accès est refusé ;
+    - succès et refus enregistrés dans le journal des connexions (T5) ;
+    - paramètres d'authentification fournis par le responsable du projet, hors du dépôt Git.
+
+
+
+### Fiche T5 · Journalisation des connexions et sécurité du système d'information
+
+**Rédigée par :** Hassan
+
+- **Responsable du traitement et contact :** la PME Flandres-Immo, représentée par sa direction. Contact : référent données personnelles de la PME (à désigner, avec une adresse dédiée).
+- **Finalité (en une phrase) :** Enregistrer et analyser les tentatives de connexion réussies et échouées à l'application afin d'assurer la traçabilité des accès et détecter les tentatives d'intrusion ou d'usurpation de compte.
+- **Base légale, et pourquoi celle-ci :** **Intérêt légitime de la PME (art. 6.1.f RGPD)** à assurer la sécurité de son système d'information et prévenir les accès non autorisés, en lien direct avec l'obligation de sécurité prévue à l'**article 32 du RGPD** (et recommandation CNIL n° 2021-122 relative à la journalisation).
+- **Personnes concernées :** Utilisateurs autorisés de l'application (les 5 comptes de l'équipe inscrits dans `rgpd/donnees/utilisateurs.csv` et chargés dans la table `utilisateurs`) ainsi que toute personne ou système tiers effectuant une tentative de connexion : dans le CSV historique, identifiants inconnus et sondes automatisées (ex. `python-requests/2.32`) ; dans l'application, tout compte Google qui se connecte.
+- **Catégories de données (signalez les données sensibles) :** Identifiant d'événement (`id_evenement`), `horodatage` (heure de Paris), `identifiant_saisi`, `adresse_ip`, `resultat` (`succes`/`echec`), `navigateur`. Dans le CSV historique, `adresse_ip` et `navigateur` (`User-Agent`) sont renseignés ; pour les connexions enregistrées par l'application, `identifiant_saisi` est l'e-mail Google, `adresse_ip` reste `NULL` et `navigateur` vaut seulement « application ». **Aucune donnée sensible (art. 9)**, mais **anomalie identifiée dans l'historique CSV** : **12 saisies potentiellement confidentielles** dans `identifiant_saisi` (le CSV ne permet pas de prouver qu'il s'agit de mots de passe valides). **P5** en supprime 9, trop anciennes, et masque les 3 restantes par `[masqué]`.
+- **Destinataires (qui y accède) :** l'administrateur de l'application et le référent données personnelles. La restriction de l'accès en lecture au journal reste à mettre en place. **Interdiction stricte de détournement de finalité** (les journaux ne doivent pas servir à surveiller le temps de travail des salariés).
+- **Hébergement et transferts hors UE (vérifié comment ?) :** Table `journal_connexions` dans la base **SQLite locale** `rgpd/donnees/projet.db`, sur le poste de travail, exclue du dépôt Git (vérifié avec `git check-ignore`, règle `*.db`) ; les écritures sont faites par `journaliser()` dans `rgpd/journal.py`. Sur Streamlit Community Cloud, hébergé aux États-Unis, la base n'est pas déployée et `journaliser()` n'écrit rien : le journal ne quitte pas le poste local. En revanche, l'e-mail utilisé pour se connecter transite par Google et par Streamlit hors UE (voir la fiche T4 et la note 04). *(Limite documentée : en cas de déploiement en ligne du journal, prévoir une base hébergée dans l'UE pour garantir la persistance des journaux lors des redéploiements.)*
+- **Durée de conservation et point de départ :** **1 an glissant** à compter de la date de l'événement (`horodatage`), selon la règle fixée par la PME. *(Point analysé en veille, étape 15 : la recommandation CNIL n° 2021-122 préconise une durée de **6 mois à 1 an** ; la note `04_note_veille.md` conclut que l'année retenue se situe dans cette fourchette et permet d'examiner les incidents signalés tardivement.)*
+- **Ce qui se passe à la fin de la durée :** Exécution de la procédure **P5** : **suppression définitive** de tous les événements antérieurs à `date_ref - 1 an` (**1 950 lignes** purgées au 14/12/2026) et masquage par `[masqué]` des saisies restantes qui ne sont pas des adresses e-mail (3 au 14/12/2026).
+- **Mesures de sécurité :** Aucun mot de passe ni jeton OAuth jamais enregistré par `rgpd/journal.py` (le mot de passe est saisi chez Google), contrainte SQL `CHECK (resultat IN ('succes', 'echec'))`, garde `st.session_state` dans `app.py` évitant la saturation des logs sur les reruns Streamlit, erreur d'écriture tracée sans bloquer l'application, purge et masquage par P5 à chaque exécution du tri, tracés dans `journal_tri` ; planification quotidienne préparée par `planifier_tri.py`.
+
 
 ---
 
 ## 4. Relecture croisée interne (étape 10)
 
-- … a relu la fiche … · question posée : …
-- … a relu la fiche … · question posée : …
-- … a relu la fiche … · question posée : …
+- Franck a relu la fiche T1 · question posée : parmi les 369 fiches anciennes, 266 comptent au moins un achat ; comment vérifier qu'aucun contrat ou mandat n'est encore en cours avant que P4 ne les supprime ?
+- Taïma a relu la fiche T2 · question posée : quel outil envoie la newsletter, où est-il hébergé, et comment prouver la date et la source de chaque « oui » si une personne conteste son inscription ?
+- Hassan a relu la fiche T3 · question posée : l'onglet « Clients » affiche des totaux par tranche d'âge et par canal ; faut-il fixer un effectif minimal par groupe pour qu'un petit groupe ne permette pas de reconnaître un client ?
+- Amaury a relu la fiche T4 · question posée : comment la liste des habilitations sera-t-elle fournie à l'application en ligne sans publier les adresses dans Git, et qui retire l'accès le jour du départ d'un salarié ?
